@@ -126,6 +126,20 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--accent); }
 .en-ligne label { margin-right: .75rem; }
 
 .graphique { width: 100%; min-height: 48px; }
+
+/* Onglets des cartes : une icône (silhouette du territoire) par territoire */
+.onglets-territoires { display: flex; flex-wrap: wrap; gap: .4rem; margin: 0 0 .75rem; }
+.onglets-territoires [role="tab"] {
+  display: flex; flex-direction: column; align-items: center; gap: .15rem; width: 5.2rem; padding: .35rem .2rem;
+  border: 1px solid var(--bordure); border-radius: 8px; color: var(--discret); text-decoration: none;
+  font-size: .72rem; line-height: 1.15; text-align: center; background: transparent;
+}
+.onglets-territoires svg { width: 30px; height: 30px; fill: currentColor; }
+.onglets-territoires [role="tab"]:hover { color: var(--texte); border-color: var(--discret); }
+.onglets-territoires [role="tab"][aria-selected="true"] { color: var(--accent); border-color: var(--accent); box-shadow: inset 0 -3px 0 var(--accent); font-weight: 600; }
+.onglets-territoires [role="tab"]:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.panneau-territoire h4 { margin: .2rem 0 .4rem; }
+.panneau-territoire .maille { color: var(--discret); font-weight: normal; font-size: .85rem; }
 .graphique .vega-embed { width: 100%; }
 .graphique canvas { max-width: 100%; }
 

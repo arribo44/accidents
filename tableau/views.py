@@ -154,7 +154,14 @@ def national(request):
     milieu = milieu.rename(columns={"agg_libelle": "milieu", "agg_libelle_rang": "milieu_rang"})
     milieu = milieu[milieu["agg"].notna()]
 
+    territoires = cartes_territoires(f, par_dep, colonne, titre_mesure, format_mesure)
+    demande = request.GET.get("territoire")
+    territoire = demande if demande in {t["code"] for t in territoires} else (
+        territoires[0]["code"] if territoires else None)
+
     ctx.update(
+        territoires=territoires,
+        territoire=territoire,
         totaux=totaux,
         indice=100 * totaux["tues"] / totaux["accidents"] if totaux["accidents"] else None,
         premiere_annee=int(premiere["annee"]), derniere_annee=int(derniere["annee"]),
@@ -187,12 +194,39 @@ def national(request):
             "col": graphiques.barres(col, "tues", "col_libelle", "Personnes tuées", hauteur=220),
             "catr": graphiques.barres(catr, "indice", "catr_libelle", "Tués pour 100 accidents",
                                       format_x=",.1f", hauteur=230),
-            "carte": graphiques.carte_departements(par_dep, colonne, titre_mesure, format_valeur=format_mesure),
             "departements": graphiques.barres(deps_graphique, colonne, "libelle", titre_mesure,
                                               format_x=format_mesure, hauteur=max(160, 18 * len(deps_graphique))),
         },
     )
     return render(request, "tableau/national.html", ctx)
+
+
+def cartes_territoires(f, par_dep, colonne, titre_mesure, format_mesure):
+    """Une carte par territoire présent dans la sélection : la métropole par département, puis
+    chaque territoire d'outre-mer disposant d'un fond de carte, par commune."""
+    contours = graphiques.contours_outre_mer()
+    territoires = []
+    if (par_dep.index.str.len() == 2).any():
+        territoires.append({
+            "code": "metropole", "nom": "France métropolitaine", "court": "Métropole", "maille": "département",
+            "icone": contours["icones"]["metropole"],
+            "spec": graphiques.carte_departements(par_dep, colonne, titre_mesure, format_valeur=format_mesure),
+        })
+    codes = [c for c in contours["territoires"] if c in par_dep.index]
+    if codes:
+        par_com = requetes.ajouter_mesures(requetes.par_commune(f, tuple(codes)).copy())
+        for code in codes:
+            communes = par_com[par_com["dep"] == code].set_index("com")
+            connues = {c["properties"]["code"] for c in contours["territoires"][code]["communes"]}
+            hors_carte = int(communes.loc[~communes.index.isin(connues), "accidents"].sum())
+            territoires.append({
+                "code": code, "nom": contours["territoires"][code]["nom"], "maille": "commune",
+                "court": contours["territoires"][code]["nom"], "icone": contours["icones"][code],
+                "hors_carte": hors_carte,
+                "spec": graphiques.carte_communes_outre_mer(code, communes, colonne, titre_mesure,
+                                                            format_valeur=format_mesure),
+            })
+    return territoires
 
 
 def notes_methodologiques(f, annuel):

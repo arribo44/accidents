@@ -27,7 +27,13 @@
       mark: { color: accent },
       arc: { stroke: surface, strokeWidth: 1 },
       geoshape: { stroke: surface, strokeWidth: 0.5 },
-      range: { category: categories, ramp: { scheme: sequence }, heatmap: { scheme: sequence } },
+      // Dégradés privés de leur extrémité la plus pâle : une valeur faible reste visiblement
+      // colorée et ne se confond pas avec le fond ni avec une zone hors sélection.
+      range: {
+        category: categories,
+        ramp: { scheme: sequence, extent: [0.18, 1] },
+        heatmap: { scheme: sequence, extent: [0.18, 1] },
+      },
     };
   }
 
@@ -52,15 +58,25 @@
     });
   }
 
+  // Un graphique dans un bloc masqué (onglet inactif) n'a pas de largeur : il est dessiné
+  // seulement quand son bloc devient visible (événement « graphiques:afficher »).
+  function visible(element) { return !element.closest('[hidden]'); }
+
   function toutAfficher() {
     const config = configTheme();
     document.querySelectorAll('[data-spec]').forEach(function (element) {
       const ancienne = vues.get(element);
       if (ancienne) { ancienne.finalize(); vues.delete(element); }
-      afficher(element, config);
+      if (visible(element)) afficher(element, config);
     });
   }
 
   toutAfficher();
   document.addEventListener('theme:change', toutAfficher);
+  document.addEventListener('graphiques:afficher', function (evenement) {
+    const config = configTheme();
+    evenement.target.querySelectorAll('[data-spec]').forEach(function (element) {
+      if (!vues.has(element) && visible(element)) afficher(element, config);
+    });
+  });
 })();

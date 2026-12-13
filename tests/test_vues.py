@@ -2,6 +2,8 @@
 
 import csv
 import io
+import json
+import re
 
 from django.core.cache import cache
 from django.test import SimpleTestCase, override_settings
@@ -38,6 +40,56 @@ class PagesTests(SimpleTestCase):
     def test_page_hors_limites(self):
         self.assertEqual(self.client.get(f"/accidents/?{SELECTION}&page=999999").status_code, 200)
         self.assertEqual(self.client.get(f"/accidents/?{SELECTION}&page=abc").status_code, 200)
+
+
+class CartesTests(SimpleTestCase):
+    """Carte de la métropole par défaut, icônes des territoires d'outre-mer"""
+
+    def setUp(self):
+        cache.clear()
+
+    @staticmethod
+    def specs(reponse):
+        html = reponse.content.decode()
+        return {i: json.loads(s) for i, s in re.findall(
+            r'<script id="spec-carte-([^"]+)" type="application/json">(.*?)</script>', html, re.S)}
+
+    def test_metropole_par_defaut_et_onglets_outre_mer(self):
+        reponse = self.client.get("/")
+        specs = self.specs(reponse)
+        self.assertEqual(list(specs), ["metropole", "971", "972", "973", "974", "976", "975", "977", "978"])
+        self.assertContains(reponse, 'id="onglet-metropole" aria-controls="panneau-metropole"')
+        self.assertRegex(reponse.content.decode(), r'id="onglet-metropole"[^>]*aria-selected="true"')
+        self.assertRegex(reponse.content.decode(), r'id="panneau-974"[^>]*hidden')
+        self.assertContains(reponse, "territoire=972")  # lien de repli sans JavaScript
+
+    def test_territoire_choisi_par_l_adresse(self):
+        html = self.client.get("/?territoire=974").content.decode()
+        self.assertRegex(html, r'id="onglet-974"[^>]*aria-selected="true"')
+        self.assertNotRegex(html, r'id="panneau-974"[^>]*hidden')
+        html = self.client.get("/?territoire=<x>").content.decode()  # valeur inconnue : métropole
+        self.assertRegex(html, r'id="onglet-metropole"[^>]*aria-selected="true"')
+
+    def test_selection_limitee_a_un_territoire(self):
+        specs = self.specs(self.client.get("/?f=1&annee=2025&dep=974"))
+        self.assertEqual(list(specs), ["974"])
+
+    @staticmethod
+    def donnees(spec, couche):
+        data = couche.get("data", spec.get("data"))
+        return data["values"] if "values" in data else spec["datasets"][data["name"]]
+
+    def test_tous_les_departements_colores(self):
+        """Les 96 départements de la métropole ont une valeur ; ceux hors sélection sont en gris"""
+        spec = self.specs(self.client.get("/?f=1&annee=2025"))["metropole"]
+        self.assertEqual(len(spec["layer"]), 1)
+        valeurs = self.donnees(spec, spec["layer"][0])
+        self.assertEqual(len(valeurs), 96)
+        self.assertTrue(all(v["properties"]["valeur"] is not None for v in valeurs))
+        spec = self.specs(self.client.get("/?f=1&annee=2025&dep=22&dep=18"))["metropole"]
+        gris, colores = spec["layer"]
+        self.assertEqual(len(self.donnees(spec, gris)), 94)
+        self.assertEqual({v["properties"]["code"] for v in self.donnees(spec, colores)}, {"22", "18"})
 
 
 class VersionTests(SimpleTestCase):

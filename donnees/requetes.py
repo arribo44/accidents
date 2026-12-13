@@ -135,6 +135,18 @@ def agregats(f):
     """, params)
 
 
+@cache_par_version(maxsize=200)
+def par_commune(f, deps):
+    """Accidents et victimes par commune, limités aux départements `deps` (tuple de codes)"""
+    where, params = clause_where(f)
+    params["deps_communes"] = list(deps)
+    return requete(f"""
+        SELECT dep, com, any_value(nom_commune) AS nom_commune, {AGREGATS.format(p="")}
+        FROM accidents WHERE {where} AND list_contains($deps_communes, dep) AND com IS NOT NULL
+        GROUP BY dep, com ORDER BY dep, com
+    """, params)
+
+
 @cache_par_version(maxsize=400)
 def repartition(f, variable, par_annee=False):
     """Accidents et victimes selon une variable de l'accident (éventuellement par année)"""

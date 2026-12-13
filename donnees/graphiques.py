@@ -135,32 +135,76 @@ def _contours_departements():
     return json.loads(gdf[["code", "nom", "geometry"]].to_json())["features"]
 
 
-def carte_departements(par_dep, champ, titre, format_valeur=",.0f"):
-    """Carte choroplèthe : par_dep est indexé par code département (colonnes nom_region,
-    accidents, tues, indice et la colonne `champ`)."""
-    features = []
-    for feature in _contours_departements():
-        code = feature["properties"]["code"]
-        props = dict(feature["properties"])
-        if code in par_dep.index:
-            ligne = par_dep.loc[code]
-            v = ligne[champ]
-            props.update(region=ligne["nom_region"], accidents=int(ligne["accidents"]), tues=int(ligne["tues"]),
-                         valeur=None if v != v else round(float(v), 3))
-        else:
-            props.update(region="Hors sélection", accidents=None, tues=None, valeur=None)
-        features.append({"type": "Feature", "geometry": feature["geometry"], "properties": props})
+GRIS_HORS_SELECTION = "#8a8f98"
 
-    return _spec(alt.Chart(alt.Data(values=features)).mark_geoshape().encode(  # contours et dégradé : thème
-        color=alt.Color("properties.valeur:Q", title=titre),
-        tooltip=[
-            alt.Tooltip("properties.nom:N", title="Département"),
-            alt.Tooltip("properties.region:N", title="Région"),
-            alt.Tooltip("properties.valeur:Q", title=titre, format=format_valeur),
-            alt.Tooltip("properties.accidents:Q", title="Accidents", format=",.0f"),
-            alt.Tooltip("properties.tues:Q", title="Tués", format=",.0f"),
-        ],
-    ).project(type="conicConformal").properties(height=520))
+
+@lru_cache(maxsize=1)
+def contours_outre_mer():
+    """Contours des communes d'outre-mer (plan, coordonnées écran) et icônes des territoires"""
+    with open(settings.CONTOURS_OUTRE_MER, encoding="utf-8") as fichier:
+        return json.load(fichier)
+
+
+def _choroplethe(contours, valeurs, champ, titre, format_valeur, libelle_zone, projection, hauteur,
+                 infos=None):
+    """Carte choroplèthe générique. contours : features GeoJSON (properties code, nom) ;
+    valeurs : DataFrame indexé par code (colonnes accidents, tues et `champ`) ;
+    infos : colonne -> titre d'infobulle supplémentaire (ex. région)."""
+    infos = infos or {}
+    avec, sans = [], []
+    for feature in contours:
+        props = dict(feature["properties"])
+        code = props["code"]
+        if code in valeurs.index:
+            ligne = valeurs.loc[code]
+            v = ligne[champ]
+            props.update(accidents=int(ligne["accidents"]), tues=int(ligne["tues"]),
+                         valeur=None if v != v else round(float(v), 3),
+                         **{c: ligne[c] for c in infos})
+        else:
+            props.update(accidents=None, tues=None, valeur=None)
+        cible = avec if props["valeur"] is not None else sans
+        cible.append({"type": "Feature", "geometry": feature["geometry"], "properties": props})
+
+    couches = []
+    if sans:
+        # Hors sélection ou sans accident : gris neutre, distinct du dégradé
+        couches.append(alt.Chart(alt.Data(values=sans)).mark_geoshape(
+            fill=GRIS_HORS_SELECTION, fillOpacity=0.25).encode(
+            tooltip=[alt.Tooltip("properties.nom:N", title=libelle_zone),
+                     alt.Tooltip("properties.accidents:Q", title="Accidents", format=",.0f")]))
+    if avec:
+        couches.append(alt.Chart(alt.Data(values=avec)).mark_geoshape().encode(  # contours et dégradé : thème
+            color=alt.Color("properties.valeur:Q", title=titre),
+            tooltip=[alt.Tooltip("properties.nom:N", title=libelle_zone)]
+            + [alt.Tooltip(f"properties.{c}:N", title=t) for c, t in infos.items()]
+            + [alt.Tooltip("properties.valeur:Q", title=titre, format=format_valeur),
+               alt.Tooltip("properties.accidents:Q", title="Accidents", format=",.0f"),
+               alt.Tooltip("properties.tues:Q", title="Tués", format=",.0f")],
+        ))
+    return _spec(alt.layer(*couches).project(**projection).properties(height=hauteur))
+
+
+def carte_departements(par_dep, champ, titre, format_valeur=",.0f"):
+    """Carte choroplèthe de la métropole : par_dep est indexé par code département
+    (colonnes nom_region, accidents, tues et la colonne `champ`)."""
+    return _choroplethe(_contours_departements(), par_dep.rename(columns={"nom_region": "region"}),
+                        champ, titre, format_valeur, "Département", {"type": "conicConformal"}, 520,
+                        infos={"region": "Région"})
+
+
+def carte_communes_outre_mer(territoire, par_com, champ, titre, format_valeur=",.0f"):
+    """Carte choroplèthe des communes d'un territoire d'outre-mer : par_com est indexé par code
+    commune (colonnes accidents, tues et `champ`). Les contours sont déjà projetés."""
+    contours = contours_outre_mer()["territoires"][territoire]["communes"]
+    points = [p for f in contours for poly in f["geometry"]["coordinates"] for anneau in poly for p in anneau]
+    xs, ys = [p[0] for p in points], [p[1] for p in points]
+    rapport = (max(ys) - min(ys)) / (max(xs) - min(xs))
+    # Hauteur selon les proportions du territoire (largeur utile d'environ 420 px)
+    hauteur = int(min(520, max(260, 420 * rapport)))
+    # Projection identité : coordonnées écran (axe y vers le bas), ajustées à la taille du graphique
+    return _choroplethe(contours, par_com, champ, titre, format_valeur, "Commune",
+                        {"type": "identity"}, hauteur)
 
 
 def carte_points(df, deps, ordre_gravite):

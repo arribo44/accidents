@@ -2,6 +2,18 @@
 
 Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/) ; versionnage sémantique.
 
+## [1.1.0] – 2026-12-13
+
+### Ajouté
+- Tableau de bord : la carte s'ouvre sur la France métropolitaine ; une icône par territoire d'outre-mer
+  (Guadeloupe, Martinique, Guyane, La Réunion, Mayotte, Saint-Pierre-et-Miquelon, Saint-Barthélemy,
+  Saint-Martin) affiche la carte de ses communes, sans recharger la page (lien `?territoire=…` sans JavaScript).
+
+### Corrigé
+- Cartes : les valeurs les plus faibles prenaient la teinte la plus pâle du dégradé, presque blanche dans
+  les thèmes clairs, et ces départements semblaient sans données ; le dégradé commence désormais à une teinte
+  visible et les zones hors sélection ou sans accident sont dessinées en gris neutre.
+
 ## [1.0.2] – 2026-12-13
 
 ### Retiré

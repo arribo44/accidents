@@ -204,6 +204,7 @@ EXPORTS_SIMULTANES = 2
 EXPORTS_DIR = Path(os.environ.get("ACCIDENTS_EXPORTS", BASE_DIR / "DATAS" / "EXPORTS"))
 
 DEPARTEMENTS_GEOJSON = BASE_DIR / "DATAS" / "departements_france.geojson"
+CONTOURS_OUTRE_MER = BASE_DIR / "DATAS" / "contours_outre_mer.json"  # DATAS/preparer_contours_outre_mer.py
 
 DATAGOUV_API = "https://www.data.gouv.fr/api/1"
 DATAGOUV_DATASET_ID = "53698f4ca3a729239d2036df"

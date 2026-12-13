@@ -82,8 +82,23 @@
 </div>
 <div class="grille-2">
   <section class="panneau">
-    <h3>Carte de la France métropolitaine</h3>
-    {% include "_graphique.html" with id="carte" spec=graphiques.carte alt="Carte des départements métropolitains" %}
+    <h3 id="titre-cartes">Carte : {{ titre_mesure|lower }}</h3>
+    {% if territoires %}
+    <input type="hidden" name="territoire" value="{{ territoire }}" form="filtres" id="territoire-choisi">
+    <div class="onglets-territoires" role="tablist" aria-labelledby="titre-cartes" data-onglets="territoire-choisi">
+      {% for t in territoires %}<a role="tab" id="onglet-{{ t.code }}" aria-controls="panneau-{{ t.code }}" data-valeur="{{ t.code }}"
+         href="?{{ query_filtres }}&amp;carte={{ mesure }}&amp;territoire={{ t.code }}#titre-cartes"
+         aria-selected="{% if t.code == territoire %}true{% else %}false{% endif %}" tabindex="{% if t.code == territoire %}0{% else %}-1{% endif %}"
+         title="{{ t.nom }}"><svg viewBox="0 0 100 100" aria-hidden="true" focusable="false"><path d="{{ t.icone }}"/></svg><span>{{ t.court }}</span></a>{% endfor %}
+    </div>
+    {% for t in territoires %}
+    <div class="panneau-territoire" role="tabpanel" id="panneau-{{ t.code }}" aria-labelledby="onglet-{{ t.code }}"{% if t.code != territoire %} hidden{% endif %}>
+      <h4>{{ t.nom }} <span class="maille">par {{ t.maille }}</span></h4>
+      {% with gid="carte-"|add:t.code alt="Carte de "|add:t.nom|add:" par "|add:t.maille %}{% include "_graphique.html" with id=gid spec=t.spec alt=alt %}{% endwith %}
+      {% if t.hors_carte %}<p class="aide">{{ t.hors_carte|nombre }} accident{{ t.hors_carte|pluralize }} avec un code commune absent du fond de carte ({% if t.code == '971' %}Saint-Barthélemy et Saint-Martin, rattachées à la Guadeloupe jusqu'en 2007, et anciens codes{% else %}anciens codes de commune{% endif %}) : comptés dans les totaux, pas sur la carte.</p>{% endif %}
+    </div>
+    {% endfor %}
+    {% endif %}
     {% if outre_mer %}
     <h4>Outre-mer</h4>
     <div class="defilement">

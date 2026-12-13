@@ -1,6 +1,6 @@
 # Tableau de bord des accidents de la route en France
 
-Version **1.0.2** · voir [CHANGELOG.md](CHANGELOG.md).
+Version **1.1.0** · voir [CHANGELOG.md](CHANGELOG.md).
 
 Application **Django** qui interroge une base **DuckDB** (lecture seule) construite à partir des
 [bases de données annuelles des accidents corporels de la circulation routière](https://www.data.gouv.fr/datasets/53698f4ca3a729239d2036df/)
@@ -23,7 +23,7 @@ python3 -m venv .venv
 
 | URL | Contenu |
 |---|---|
-| `/` | Tableau de bord : accidents, tués, blessés, indice de gravité ; évolution annuelle ; mois, jour × heure ; carte et classement des départements (5 mesures) ; milieu, type de route, luminosité, météo, collision |
+| `/` | Tableau de bord : accidents, tués, blessés, indice de gravité ; évolution annuelle ; mois, jour × heure ; carte de la France métropolitaine par département et, par une icône par territoire, cartes des communes d'outre-mer (Guadeloupe, Martinique, Guyane, La Réunion, Mayotte, Saint-Pierre-et-Miquelon, Saint-Barthélemy, Saint-Martin) ; classement des départements (5 mesures) ; milieu, type de route, luminosité, météo, collision |
 | `/victimes/` | Victimes par mode de déplacement (voiture, moto, vélo, EDP, piéton…), gravité, catégorie d'usager, âge et sexe, motif du déplacement |
 | `/accidents/` | Carte des accidents géolocalisés (5 000 au plus, les plus graves d'abord) et liste paginée |
 | `/accidents/<n° à 12 chiffres>/` | Fiche d'un accident : circonstances, route, véhicules, usagers, position |
@@ -61,6 +61,11 @@ data.gouv.fr (84 CSV) ──telecharger.py──> DATAS/BRUT/ ──create_duckd
   (libellés, `DATAS/nomenclatures.py`), `modes`, `fichiers_sources`, `metadonnees` ; vues avec libellés
   `accidents_libelles`, `usagers_libelles`, `vehicules_libelles`. Fichiers complets produits dans `DATAS/EXPORTS/`
   (Parquet et CSV gzip, avec codes et libellés).
+- Fonds de carte (versionnés) : `DATAS/departements_france.geojson` (métropole) et
+  `DATAS/contours_outre_mer.json` (communes d'outre-mer et icônes des territoires), régénérable par
+  `DATAS/preparer_contours_outre_mer.py` à partir de `georef-svg.json` du projet DELINQUANCE. La Polynésie
+  française, la Nouvelle-Calédonie et Wallis-et-Futuna n'ont pas de fond de carte : elles figurent dans le
+  tableau « Outre-mer » du tableau de bord.
 
 À savoir : avant 2015, peu d'accidents sont géolocalisés (aucun en 2009) ; l'indicateur « blessé
 hospitalisé » n'est plus labellisé depuis 2018 ; le recueil a changé en 2019 (catégories de véhicules,

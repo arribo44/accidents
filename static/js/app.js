@@ -29,6 +29,42 @@
     });
   }
 
+  // Onglets des cartes (métropole, outre-mer) : chaque onglet est aussi un lien
+  // ?territoire=… qui fonctionne sans JavaScript ; ici, bascule sans recharger la page.
+  document.querySelectorAll('[data-onglets]').forEach(function (groupe) {
+    const onglets = Array.from(groupe.querySelectorAll('[role="tab"]'));
+    const champ = document.getElementById(groupe.dataset.onglets);  // mémorise le choix dans le formulaire
+    const activer = function (onglet, focus) {
+      onglets.forEach(function (o) {
+        const actif = o === onglet;
+        o.setAttribute('aria-selected', actif ? 'true' : 'false');
+        o.tabIndex = actif ? 0 : -1;
+        const panneau = document.getElementById(o.getAttribute('aria-controls'));
+        if (panneau) panneau.hidden = !actif;
+      });
+      if (focus) onglet.focus();
+      if (champ) champ.value = onglet.dataset.valeur;
+      const url = new URL(window.location.href);
+      url.searchParams.set('territoire', onglet.dataset.valeur);
+      history.replaceState(null, '', url);
+      const panneau = document.getElementById(onglet.getAttribute('aria-controls'));
+      if (panneau) panneau.dispatchEvent(new CustomEvent('graphiques:afficher', { bubbles: true }));
+    };
+    onglets.forEach(function (onglet, i) {
+      onglet.addEventListener('click', function (event) { event.preventDefault(); activer(onglet, false); });
+      onglet.addEventListener('keydown', function (event) {
+        const pas = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[event.key];
+        if (pas) {
+          event.preventDefault();
+          activer(onglets[(i + pas + onglets.length) % onglets.length], true);
+        } else if (event.key === 'Home' || event.key === 'End') {
+          event.preventDefault();
+          activer(onglets[event.key === 'Home' ? 0 : onglets.length - 1], true);
+        }
+      });
+    });
+  });
+
   // Bouton « remonter en haut » : visible seulement après un peu de défilement
   const haut = document.getElementById('haut-de-page');
   if (haut) {
