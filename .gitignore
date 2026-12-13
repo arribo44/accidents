@@ -1,0 +1,29 @@
+# Environnement virtuel
+.venv/
+
+# Secrets et configuration locale
+.secret_key
+.env
+
+# Données volumineuses (retéléchargeables avec DATAS/telecharger.py, reconstruites par create_duckdb.py)
+DATAS/BRUT/
+DATAS/DUCKDB/
+DATAS/EXPORTS/
+DATAS/EXPORTS.tmp/
+DATAS/*.part
+
+# Django
+staticfiles/
+
+# IDE
+.idea/
+.vscode/
+*.swp
+
+# Python
+__pycache__/
+*.py[cod]
+.ruff_cache/
+
+# OS
+.DS_Store

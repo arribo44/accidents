@@ -1,0 +1,64 @@
+{% extends "erreurs/base_erreur.html" %}
+{% block titre_erreur %}{% if cause == "delai" %}Embouteillage{% else %}Travaux en cours{% endif %}{% endblock %}
+{% block code %}503{% endblock %}
+{% block titre_page %}{% if cause == "delai" %}Embouteillage : le calcul a pris trop de temps{% else %}Travaux en cours : données en cours d'actualisation{% endif %}{% endblock %}
+{% block illustration %}
+{% if cause == "delai" %}
+{% comment %}File de voitures à l'arrêt derrière un feu rouge{% endcomment %}
+<svg viewBox="0 0 220 170" width="220" height="170" focusable="false">
+  <path d="M6 150h208" stroke="#1f2328" stroke-width="4" stroke-linecap="round"/>
+  <g fill="#e3ebff" stroke="#1d4ed8" stroke-width="3" stroke-linejoin="round">
+    <path d="M12 140l6-14h30l8 14z"/><rect x="8" y="138" width="54" height="10" rx="3"/>
+    <path d="M72 140l6-14h30l8 14z"/><rect x="68" y="138" width="54" height="10" rx="3"/>
+    <path d="M132 140l6-14h30l8 14z"/><rect x="128" y="138" width="54" height="10" rx="3"/>
+  </g>
+  <g fill="#1f2328"><circle cx="20" cy="150" r="5"/><circle cx="50" cy="150" r="5"/><circle cx="80" cy="150" r="5"/>
+    <circle cx="110" cy="150" r="5"/><circle cx="140" cy="150" r="5"/><circle cx="170" cy="150" r="5"/></g>
+  <path d="M202 150V70" stroke="#1f2328" stroke-width="5"/>
+  <rect x="188" y="16" width="28" height="64" rx="6" fill="#1f2328"/>
+  <circle cx="202" cy="32" r="8" fill="#b42318"/>
+  <circle cx="202" cy="50" r="8" fill="#ffffff" opacity=".35"/>
+  <circle cx="202" cy="68" r="8" fill="#ffffff" opacity=".35"/>
+  <circle cx="60" cy="58" r="30" fill="#ffffff" stroke="#1f2328" stroke-width="5"/>
+  <path d="M60 40v18l12 8" fill="none" stroke="#1f2328" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>
+{% else %}
+{% comment %}Barrière de chantier, cône et panneau « travaux »{% endcomment %}
+<svg viewBox="0 0 220 170" width="220" height="170" focusable="false">
+  <path d="M6 156h208" stroke="#1f2328" stroke-width="4" stroke-linecap="round"/>
+  <path d="M48 20l38 66H10z" fill="#fff4e5" stroke="#b42318" stroke-width="6" stroke-linejoin="round"/>
+  <circle cx="44" cy="46" r="4" fill="#1f2328"/>
+  <path d="M44 51l-4 14M41 56l-8 4M42 56l8 5M40 65l-6 9M40 65l8 8M50 62l14 -8" stroke="#1f2328" stroke-width="3" stroke-linecap="round"/>
+  <path d="M30 74h28" stroke="#1f2328" stroke-width="3"/>
+  <path d="M48 86v70" stroke="#1f2328" stroke-width="5"/>
+  <rect x="92" y="96" width="112" height="22" rx="3" fill="#ffffff" stroke="#1f2328" stroke-width="3"/>
+  <path d="M100 96l-8 22M124 96l-12 22M148 96l-12 22M172 96l-12 22M196 96l-12 22" stroke="#b42318" stroke-width="9"/>
+  <rect x="92" y="96" width="112" height="22" rx="3" fill="none" stroke="#1f2328" stroke-width="3"/>
+  <path d="M104 118v38M192 118v38" stroke="#1f2328" stroke-width="5"/>
+  <path d="M150 156l12-44h8l12 44z" fill="#fff4e5" stroke="#b42318" stroke-width="3" stroke-linejoin="round"/>
+  <path d="M157 132h18M154 144h24" stroke="#ffffff" stroke-width="5"/>
+  <circle cx="98" cy="90" r="5" fill="#fff4e5" stroke="#b42318" stroke-width="2"/>
+  <circle cx="198" cy="90" r="5" fill="#fff4e5" stroke="#b42318" stroke-width="2"/>
+</svg>
+{% endif %}
+{% endblock %}
+{% block explication %}
+{% if cause == "delai" %}
+<p>La sélection porte sur trop de données à la fois : le calcul a dépassé le temps autorisé et a été interrompu.</p>
+<p>Pour circuler plus vite, réduisez la sélection : moins d'années, quelques départements ou une région,
+ou un critère supplémentaire (type de route, luminosité, gravité…).</p>
+{% else %}
+<p>La base des accidents corporels de la circulation routière est en cours de construction ou de mise à jour
+à partir des fichiers publiés par l'ONISR sur data.gouv.fr. La route est momentanément fermée.</p>
+<p>Le service sera rétabli dans quelques minutes : la page pourra alors être rechargée. Les fichiers officiels
+restent téléchargeables directement sur data.gouv.fr.</p>
+{% if debug %}<p class="encadre info">Mode développement : construire la base avec
+<code>.venv/bin/python DATAS/telecharger.py --construire</code>.</p>{% endif %}
+{% endif %}
+{% endblock %}
+{% block actions %}
+<a class="bouton principal" href="">Réessayer</a>
+{% if cause == "delai" %}<a class="bouton" href="{{ chemin }}">Revenir à la sélection par défaut</a>
+<a class="bouton" href="{% url 'national' %}">Tableau de bord</a>
+{% else %}<a class="bouton" href="https://www.data.gouv.fr/datasets/53698f4ca3a729239d2036df/" target="_blank" rel="noopener noreferrer">Fichiers sur data.gouv.fr ↗<span class="visuellement-cache"> (nouvel onglet)</span></a>{% endif %}
+{% endblock %}

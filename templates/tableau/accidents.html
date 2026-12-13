@@ -1,0 +1,58 @@
+{% extends "base.html" %}
+{% load format_fr %}
+{% block titre %}Carte et liste des accidents – Accidents de la route en France{% endblock %}
+{% block contenu %}
+<h1>Carte et liste des accidents</h1>
+
+{% if not f.complet %}
+<p class="encadre info">Sélectionner au moins une année dans les filtres.</p>
+{% else %}
+<p class="chapo">{{ total|nombre }} accidents dans la sélection, dont {{ geolocalises|nombre }} géolocalisés.</p>
+
+<section class="panneau">
+  <h2>Carte</h2>
+  {% if graphiques.carte %}
+  <p class="aide">{% if nb_points < geolocalises %}Les {{ nb_points|nombre }} accidents les plus graves de la sélection (les plus récents d'abord) : choisir un département ou moins d'années pour les voir tous.{% else %}Tous les accidents géolocalisés de la sélection.{% endif %}
+  Un clic sur un point ouvre la fiche de l'accident. Avant 2015, peu d'accidents sont géolocalisés.</p>
+  {% include "_graphique.html" with id="carte" spec=graphiques.carte alt="Carte des accidents de la sélection" %}
+  {% else %}
+  <p class="aide">Aucun accident géolocalisé dans la sélection.</p>
+  {% endif %}
+</section>
+
+<section class="panneau">
+  <h2>Liste</h2>
+  <div class="controles">
+    <label class="champ">Trier par
+      <select name="tri" form="filtres" data-auto>
+        <option value="gravite"{% if tri == "gravite" %} selected{% endif %}>gravité</option>
+        <option value="date"{% if tri == "date" %} selected{% endif %}>date (plus récents d'abord)</option>
+        <option value="victimes"{% if tri == "victimes" %} selected{% endif %}>nombre de victimes</option>
+      </select>
+    </label>
+  </div>
+  <div class="defilement">
+  <table>
+    <thead><tr><th scope="col">Date</th><th scope="col">Heure</th><th scope="col">Commune</th><th scope="col">Département</th><th scope="col">Route</th><th scope="col">Luminosité</th><th scope="col">Gravité</th><th scope="col" class="num">Tués</th><th scope="col" class="num">Bl. hosp.</th><th scope="col" class="num">Bl. légers</th><th scope="col" class="num">Véh.</th></tr></thead>
+    <tbody>
+    {% for a in accidents %}<tr>
+      <td><a href="{% url 'accident' a.num_acc %}?{{ query_filtres }}">{{ a.date|date_fr }}</a></td>
+      <td>{{ a.heure|heure:a.minute }}</td>
+      <td>{{ a.nom_commune|default:a.com|default:"–" }}</td>
+      <td>{{ a.dep }} - {{ a.nom_dep }}</td>
+      <td>{{ a.catr_libelle }}</td>
+      <td>{{ a.lum_libelle }}</td>
+      <td><span class="gravite g{{ a.gravite }}">{{ a.gravite_libelle }}</span></td>
+      <td class="num">{{ a.nb_tues }}</td><td class="num">{{ a.nb_blesses_hosp }}</td><td class="num">{{ a.nb_blesses_legers }}</td><td class="num">{{ a.nb_vehicules }}</td>
+    </tr>{% empty %}<tr><td colspan="11" class="aide">Aucun accident.</td></tr>{% endfor %}
+    </tbody>
+  </table>
+  </div>
+  <nav class="pagination" aria-label="Pages">
+    {% if precedente %}<a class="bouton" href="?{{ query_filtres }}&amp;tri={{ tri }}&amp;page={{ precedente }}">‹ Précédente</a>{% endif %}
+    <span>Page {{ numero }} sur {{ nb_pages|nombre }}</span>
+    {% if suivante %}<a class="bouton" href="?{{ query_filtres }}&amp;tri={{ tri }}&amp;page={{ suivante }}">Suivante ›</a>{% endif %}
+  </nav>
+</section>
+{% endif %}
+{% endblock %}

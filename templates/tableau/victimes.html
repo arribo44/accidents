@@ -1,0 +1,65 @@
+{% extends "base.html" %}
+{% load format_fr %}
+{% block titre %}Victimes – Accidents de la route en France{% endblock %}
+{% block contenu %}
+<h1>Les victimes</h1>
+<p class="chapo">Les personnes impliquées dans les accidents de la sélection : conducteurs, passagers et piétons.
+Le mode est celui du véhicule occupé ; les piétons forment une catégorie à part.</p>
+
+{% if not f.complet %}
+<p class="encadre info">Sélectionner au moins une année dans les filtres.</p>
+{% elif vide %}
+<p class="encadre info">Aucun accident ne correspond à cette sélection.</p>
+{% else %}
+
+<section class="indicateurs" aria-label="Indicateurs clés">
+  <div class="carte-indicateur"><p class="libelle">Usagers impliqués</p><p class="valeur">{{ totaux.usagers|nombre }}</p></div>
+  <div class="carte-indicateur accent"><p class="libelle">Tués</p><p class="valeur">{{ totaux.tues|nombre }}</p></div>
+  <div class="carte-indicateur"><p class="libelle">Blessés hospitalisés</p><p class="valeur">{{ totaux.blesses_hosp|nombre }}</p></div>
+  <div class="carte-indicateur"><p class="libelle">Blessés légers</p><p class="valeur">{{ totaux.blesses_legers|nombre }}</p></div>
+</section>
+
+<div class="bascule" role="group" aria-label="Personnes comptées dans les graphiques">
+  Compter :
+  {% for code, libelle in mesures.items %}<label><input type="radio" name="victimes" value="{{ code }}" form="filtres" data-auto {% if mesure == code %}checked{% endif %}> {{ libelle|lower }}</label>{% endfor %}
+</div>
+
+<div class="grille-2">
+  <section class="panneau">
+    <h2>{{ titre_mesure }} par mode de déplacement</h2>
+    {% include "_graphique.html" with id="modes_annee" spec=graphiques.modes_annee alt="Évolution par année selon le mode de déplacement" %}
+    <p class="aide">Les sept modes les plus représentés dans la sélection.</p>
+  </section>
+  <section class="panneau">
+    <h2>Gravité selon le mode</h2>
+    {% include "_graphique.html" with id="modes_gravite" spec=graphiques.modes_gravite alt="Victimes par mode de déplacement et gravité" %}
+  </section>
+  <section class="panneau">
+    <h2>Conducteurs, passagers, piétons</h2>
+    {% include "_graphique.html" with id="catu" spec=graphiques.catu alt="Évolution selon la catégorie d'usager" %}
+  </section>
+  <section class="panneau">
+    <h2>Âge et sexe</h2>
+    {% if graphiques.pyramide %}{% include "_graphique.html" with id="pyramide" spec=graphiques.pyramide alt="Pyramide des âges des personnes comptées" %}{% else %}<p class="aide">Âge ou sexe non renseignés pour cette sélection.</p>{% endif %}
+  </section>
+</div>
+
+<div class="grille-2">
+  <section class="panneau">
+    <h2>Motif du déplacement</h2>
+    <p class="aide">Hors « non renseigné ».</p>
+    {% include "_graphique.html" with id="trajet" spec=graphiques.trajet alt="Selon le motif du déplacement" %}
+  </section>
+  <section class="panneau">
+    <h2>Détail par mode</h2>
+    <div class="defilement">
+    <table>
+      <thead><tr><th scope="col">Mode</th><th scope="col" class="num">Usagers</th><th scope="col" class="num">Tués</th><th scope="col" class="num">Blessés hosp.</th><th scope="col" class="num">Blessés légers</th><th scope="col" class="num">Part ({{ titre_mesure|lower }})</th></tr></thead>
+      <tbody>{% for m in modes %}<tr><td>{{ m.mode }}</td><td class="num">{{ m.usagers|nombre }}</td><td class="num">{{ m.tues|nombre }}</td><td class="num">{{ m.blesses_hosp|nombre }}</td><td class="num">{{ m.blesses_legers|nombre }}</td><td class="num">{{ m.part|pourcentage }}</td></tr>{% endfor %}</tbody>
+    </table>
+    </div>
+    <p class="aide">EDP : engins de déplacement personnel (trottinettes, gyropodes…), catégorie créée en 2018-2019.</p>
+  </section>
+</div>
+{% endif %}
+{% endblock %}

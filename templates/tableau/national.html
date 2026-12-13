@@ -1,0 +1,144 @@
+{% extends "base.html" %}
+{% load format_fr %}
+{% block contenu %}
+<h1>Accidents corporels de la circulation routière</h1>
+
+{% if not f.complet %}
+<p class="encadre info">Sélectionner au moins une année dans les filtres.</p>
+{% elif vide %}
+<p class="encadre info">Aucun accident ne correspond à cette sélection.</p>
+{% else %}
+
+<section class="indicateurs" aria-label="Indicateurs clés">
+  <div class="carte-indicateur">
+    <p class="libelle">Accidents corporels</p>
+    <p class="valeur">{{ totaux.accidents|nombre }}</p>
+    {% if evolution_accidents is not None %}<p class="delta {{ evolution_accidents|sens }}">{{ evolution_accidents|variation }} entre {{ premiere_annee }} et {{ derniere_annee }}</p>{% endif %}
+    {% include "_graphique.html" with id="spark_accidents" spec=graphiques.spark_accidents alt="Évolution du nombre d'accidents par année" %}
+  </div>
+  <div class="carte-indicateur accent">
+    <p class="libelle">Personnes tuées</p>
+    <p class="valeur">{{ totaux.tues|nombre }}</p>
+    {% if evolution_tues is not None %}<p class="delta {{ evolution_tues|sens }}">{{ evolution_tues|variation }} entre {{ premiere_annee }} et {{ derniere_annee }}</p>{% endif %}
+    {% include "_graphique.html" with id="spark_tues" spec=graphiques.spark_tues alt="Évolution du nombre de tués par année" %}
+  </div>
+  <div class="carte-indicateur">
+    <p class="libelle">Blessés hospitalisés</p>
+    <p class="valeur">{{ totaux.blesses_hosp|nombre }}</p>
+    <p class="delta neutre">{{ totaux.blesses_legers|nombre }} blessés légers</p>
+    {% include "_graphique.html" with id="spark_hosp" spec=graphiques.spark_hosp alt="Évolution du nombre de blessés hospitalisés par année" %}
+  </div>
+  <div class="carte-indicateur">
+    <p class="libelle">Indice de gravité</p>
+    <p class="valeur">{{ indice|nombre:1 }}</p>
+    <p class="delta neutre">tués pour 100 accidents · {{ totaux.accidents_mortels|nombre }} accidents mortels</p>
+  </div>
+</section>
+
+{% for note in notes %}<p class="note">{{ note }}</p>{% endfor %}
+
+<div class="grille-2">
+  <section class="panneau">
+    <h2>Accidents par année</h2>
+    {% include "_graphique.html" with id="accidents_annee" spec=graphiques.accidents_annee alt="Nombre d'accidents corporels par année" %}
+  </section>
+  <section class="panneau">
+    <h2>Personnes tuées par année</h2>
+    {% include "_graphique.html" with id="tues_annee" spec=graphiques.tues_annee alt="Nombre de personnes tuées par année" %}
+  </section>
+  <section class="panneau">
+    <h2>Victimes par gravité</h2>
+    {% include "_graphique.html" with id="victimes_annee" spec=graphiques.victimes_annee alt="Victimes par année et gravité" %}
+  </section>
+  <section class="panneau">
+    <h2>Statistiques par année</h2>
+    <div class="defilement hauteur-limitee">
+    <table>
+      <thead><tr><th scope="col">Année</th><th scope="col" class="num">Accidents</th><th scope="col" class="num">Évol.</th><th scope="col" class="num">Tués</th><th scope="col" class="num">Évol.</th><th scope="col" class="num">Blessés hosp.</th><th scope="col" class="num">Blessés légers</th><th scope="col" class="num">Tués / 100 acc.</th></tr></thead>
+      <tbody>
+      {% for a in annuel %}<tr><td>{{ a.annee }}</td><td class="num">{{ a.accidents|nombre }}</td><td class="num {{ a.variation_accidents|sens }}">{{ a.variation_accidents|variation }}</td><td class="num">{{ a.tues|nombre }}</td><td class="num {{ a.variation_tues|sens }}">{{ a.variation_tues|variation }}</td><td class="num">{{ a.blesses_hosp|nombre }}</td><td class="num">{{ a.blesses_legers|nombre }}</td><td class="num">{{ a.indice|nombre:1 }}</td></tr>{% endfor %}
+      </tbody>
+    </table>
+    </div>
+  </section>
+</div>
+
+<h2 class="titre-section">Quand ?</h2>
+<div class="grille-2">
+  <section class="panneau">
+    <h3>Accidents par mois</h3>
+    {% include "_graphique.html" with id="mois" spec=graphiques.mois alt="Accidents par mois de l'année" %}
+  </section>
+  <section class="panneau">
+    <h3>Accidents par jour et heure</h3>
+    {% include "_graphique.html" with id="heures" spec=graphiques.heures alt="Accidents par jour de la semaine et heure de la journée" %}
+  </section>
+</div>
+
+<h2 class="titre-section">Où ?</h2>
+<div class="bascule" role="group" aria-label="Mesure affichée sur la carte">
+  Afficher :
+  {% for code, m in mesures.items %}<label><input type="radio" name="carte" value="{{ code }}" form="filtres" data-auto {% if mesure == code %}checked{% endif %}> {{ m.0|lower }}</label>{% endfor %}
+</div>
+<div class="grille-2">
+  <section class="panneau">
+    <h3>Carte de la France métropolitaine</h3>
+    {% include "_graphique.html" with id="carte" spec=graphiques.carte alt="Carte des départements métropolitains" %}
+    {% if outre_mer %}
+    <h4>Outre-mer</h4>
+    <div class="defilement">
+    <table>
+      <thead><tr><th scope="col">Département</th><th scope="col" class="num">Accidents</th><th scope="col" class="num">Tués</th><th scope="col" class="num">Tués / 100 acc.</th></tr></thead>
+      <tbody>{% for d in outre_mer %}<tr><td>{{ d.dep }} - {{ d.nom_dep }}</td><td class="num">{{ d.accidents|nombre }}</td><td class="num">{{ d.tues|nombre }}</td><td class="num">{{ d.indice|nombre:1 }}</td></tr>{% endfor %}</tbody>
+    </table>
+    </div>
+    {% endif %}
+  </section>
+  <section class="panneau">
+    <h3>Départements : {{ titre_mesure|lower }}</h3>
+    {% if deps_tronques %}<p class="aide">Les 30 premiers départements de la sélection.</p>{% endif %}
+    {% include "_graphique.html" with id="departements" spec=graphiques.departements alt="Classement des départements" %}
+  </section>
+</div>
+
+<div class="grille-2">
+  <section class="panneau">
+    <h3>Tués selon le milieu</h3>
+    {% include "_graphique.html" with id="milieu" spec=graphiques.milieu alt="Répartition des tués en et hors agglomération" %}
+  </section>
+  <section class="panneau">
+    <h3>Gravité selon le type de route</h3>
+    <p class="aide">Tués pour 100 accidents : les accidents sont moins nombreux mais bien plus graves hors agglomération.</p>
+    {% include "_graphique.html" with id="catr" spec=graphiques.catr alt="Tués pour 100 accidents selon le type de route" %}
+    <details>
+      <summary>Détail par type de route</summary>
+      <table>
+        <thead><tr><th scope="col">Type de route</th><th scope="col" class="num">Accidents</th><th scope="col" class="num">Tués</th><th scope="col" class="num">Tués / 100 acc.</th></tr></thead>
+        <tbody>{% for r in catr_table %}<tr><td>{{ r.catr_libelle }}</td><td class="num">{{ r.accidents|nombre }}</td><td class="num">{{ r.tues|nombre }}</td><td class="num">{{ r.indice|nombre:1 }}</td></tr>{% endfor %}</tbody>
+      </table>
+    </details>
+  </section>
+</div>
+
+<h2 class="titre-section">Dans quelles conditions ?</h2>
+<div class="grille-3">
+  <section class="panneau">
+    <h3>Luminosité</h3>
+    {% include "_graphique.html" with id="lum" spec=graphiques.lum alt="Accidents selon la luminosité" %}
+  </section>
+  <section class="panneau">
+    <h3>Conditions atmosphériques</h3>
+    {% include "_graphique.html" with id="atm" spec=graphiques.atm alt="Accidents selon les conditions atmosphériques" %}
+  </section>
+  <section class="panneau">
+    <h3>Tués selon le type de collision</h3>
+    {% include "_graphique.html" with id="col" spec=graphiques.col alt="Personnes tuées selon le type de collision" %}
+  </section>
+</div>
+
+<p class="liens-suite">
+  <a class="bouton principal" href="{% url 'accidents' %}?{{ query_filtres }}">Voir les accidents sur la carte</a>
+  <a class="bouton" href="{% url 'telechargements' %}?{{ query_filtres }}">Télécharger les données de la sélection</a>
+</p>
+{% endif %}
+{% endblock %}

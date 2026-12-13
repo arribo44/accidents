@@ -1,0 +1,60 @@
+{% extends "base.html" %}
+{% load format_fr %}
+{% block titre %}Accident n° {{ acc.num_acc }} – Accidents de la route en France{% endblock %}
+{% block contenu %}
+<p class="fil"><a href="{% url 'accidents' %}?{{ query_filtres }}">‹ Carte et liste des accidents</a></p>
+<h1>Accident du {{ acc.date|date_fr }}{% if acc.heure is not None %} à {{ acc.heure|heure:acc.minute }}{% endif %}</h1>
+<p class="chapo">{{ jour }} · {{ acc.nom_commune|default:acc.com|default:"commune inconnue" }} ({{ acc.dep }} - {{ acc.nom_dep }}){% if acc.adr %} · {{ acc.adr }}{% endif %} · n° {{ acc.num_acc }}</p>
+
+<section class="indicateurs" aria-label="Bilan">
+  <div class="carte-indicateur{% if acc.gravite == 1 %} accent{% endif %}"><p class="libelle">Gravité</p><p class="valeur petite"><span class="gravite g{{ acc.gravite }}">{{ gravite }}</span></p></div>
+  <div class="carte-indicateur"><p class="libelle">Tués</p><p class="valeur">{{ acc.nb_tues }}</p></div>
+  <div class="carte-indicateur"><p class="libelle">Blessés hospitalisés</p><p class="valeur">{{ acc.nb_blesses_hosp }}</p></div>
+  <div class="carte-indicateur"><p class="libelle">Blessés légers</p><p class="valeur">{{ acc.nb_blesses_legers }}</p></div>
+  <div class="carte-indicateur"><p class="libelle">Véhicules · usagers</p><p class="valeur">{{ acc.nb_vehicules }} · {{ acc.nb_usagers }}</p></div>
+</section>
+
+<div class="grille-2">
+  <section class="panneau">
+    <h2>Circonstances</h2>
+    <dl class="fiche">
+      {% for c in conditions %}<dt>{{ c.titre }}</dt><dd>{{ c.valeur }}</dd>{% endfor %}
+    </dl>
+    <h3>Route</h3>
+    <dl class="fiche">
+      {% for c in route %}<dt>{{ c.titre }}</dt><dd>{{ c.valeur }}</dd>{% endfor %}
+      <dt>Nombre de voies</dt><dd>{{ acc.nbv|default_if_none:"–" }}</dd>
+      <dt>Vitesse maximale autorisée</dt><dd>{% if acc.vma %}{{ acc.vma }} km/h{% else %}–{% endif %}</dd>
+    </dl>
+    {% if lieux|length > 1 %}<p class="aide">{{ lieux|length }} lieux sont décrits pour cet accident : le premier est repris ci-dessus.</p>{% endif %}
+  </section>
+  <section class="panneau">
+    <h2>Localisation</h2>
+    {% if graphiques.carte %}
+    {% include "_graphique.html" with id="carte" spec=graphiques.carte alt="Position de l'accident dans le département" %}
+    <p class="aide">Coordonnées : {{ acc.lat|nombre:5 }}, {{ acc.lon|nombre:5 }}.</p>
+    {% else %}<p class="aide">Cet accident n'est pas géolocalisé.</p>{% endif %}
+  </section>
+</div>
+
+<section class="panneau">
+  <h2>Véhicules</h2>
+  <div class="defilement">
+  <table>
+    <thead><tr><th scope="col">Véhicule</th><th scope="col">Catégorie</th><th scope="col">Obstacle fixe</th><th scope="col">Obstacle mobile</th><th scope="col">Point de choc</th><th scope="col">Manœuvre</th><th scope="col">Motorisation</th></tr></thead>
+    <tbody>{% for v in vehicules %}<tr><td>{{ v.num_veh }}</td><td>{{ v.catv_libelle }}</td><td>{{ v.obs_libelle }}</td><td>{{ v.obsm_libelle }}</td><td>{{ v.choc_libelle }}</td><td>{{ v.manv_libelle }}</td><td>{{ v.motor_libelle }}</td></tr>{% endfor %}</tbody>
+  </table>
+  </div>
+</section>
+
+<section class="panneau">
+  <h2>Usagers</h2>
+  <div class="defilement">
+  <table>
+    <thead><tr><th scope="col">Véhicule</th><th scope="col">Catégorie</th><th scope="col">Gravité</th><th scope="col">Sexe</th><th scope="col" class="num">Âge</th><th scope="col">Motif du déplacement</th><th scope="col">Équipements (depuis 2019)</th></tr></thead>
+    <tbody>{% for u in usagers %}<tr><td>{{ u.num_veh|default:"–" }}</td><td>{{ u.catu_libelle }}</td><td>{{ u.grav_libelle }}</td><td>{{ u.sexe_libelle }}</td><td class="num">{{ u.age|nombre }}</td><td>{{ u.trajet_libelle }}</td><td>{{ u.equipements }}</td></tr>{% endfor %}</tbody>
+  </table>
+  </div>
+  <p class="aide">Un piéton est rattaché au véhicule qui l'a heurté.</p>
+</section>
+{% endblock %}

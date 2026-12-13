@@ -1,0 +1,45 @@
+<aside class="filtres" aria-label="Filtres">
+<form id="filtres" method="get">
+  <input type="hidden" name="f" value="1">
+  <h2>Filtres</h2>
+
+  <fieldset>
+    <legend>Années</legend>
+    <div class="cases colonnes-3">
+      {% for a in opts.annees %}<label><input type="checkbox" name="annee" value="{{ a }}" data-auto {% if a in f.annees %}checked{% endif %}> {{ a }}</label>{% endfor %}
+    </div>
+    <p class="actions-cases"><button type="button" data-cocher="annee" data-valeur="1">Toutes</button> <button type="button" data-cocher="annee" data-valeur="0">Aucune</button></p>
+  </fieldset>
+
+  <label class="champ">Régions
+    <select name="region" multiple size="5" data-auto-select>
+      {% for r in opts.regions %}<option value="{{ r.code }}" {% if r.code in f.regions %}selected{% endif %}>{{ r.nom }}</option>{% endfor %}
+    </select>
+  </label>
+  <p class="aide">Aucune sélection : toutes les régions. Ctrl+clic pour en choisir plusieurs.</p>
+
+  <label class="champ">Départements
+    <select name="dep" multiple size="8">
+      {% for d in deps_dispo %}<option value="{{ d.dep }}" {% if d.dep in f.deps %}selected{% endif %}>{{ d.dep }} - {{ d.nom_dep }}</option>{% endfor %}
+    </select>
+  </label>
+  <p class="aide">Aucune sélection : tous les départements{% if f.regions %} des régions choisies{% endif %}.</p>
+
+  {% for c in criteres %}
+  <details class="critere"{% if c.actif %} open{% endif %}>
+    <summary>{{ c.titre }}</summary>
+    <fieldset>
+      <legend class="visuellement-cache">{{ c.titre }}</legend>
+      {% for m in c.modalites %}<label class="bloc"><input type="checkbox" name="{{ c.parametre }}" value="{{ m.code }}" data-auto {% if m.coche %}checked{% endif %}> {{ m.libelle }}</label>{% endfor %}
+    </fieldset>
+  </details>
+  {% endfor %}
+  <p class="aide">Aucune case cochée : pas de filtre.</p>
+
+  <div class="boutons">
+    <button type="submit" class="principal">Appliquer</button>
+    <a class="bouton" href="{{ request.path }}">Réinitialiser</a>
+  </div>
+  <p class="aide">Sélection : {{ resume_filtres }}. L'adresse de la page reprend la sélection : elle peut être partagée.</p>
+</form>
+</aside>

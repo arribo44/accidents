@@ -1,0 +1,170 @@
+"""Tests des pages, des téléchargements, des pages d'erreur et des protections de sécurité"""
+
+import csv
+import io
+
+from django.core.cache import cache
+from django.test import SimpleTestCase, override_settings
+
+from donnees import requetes
+from donnees.filtres import lire_filtres
+from tableau.views import cellule_sure
+
+SELECTION = "f=1&annee=2024&annee=2025&dep=69"
+
+
+class PagesTests(SimpleTestCase):
+    def setUp(self):
+        cache.clear()  # remet à zéro les compteurs de limite de débit
+
+    def test_pages_principales(self):
+        for url in ["/", f"/?{SELECTION}&carte=indice", "/?f=1&annee=2025&grav=1&catr=1&lum=3",
+                    "/victimes/", f"/victimes/?{SELECTION}&victimes=usagers", "/accidents/",
+                    f"/accidents/?{SELECTION}&tri=date&page=3", "/accidents/202500000001/",
+                    "/accidents/200500000001/", "/telechargements/", f"/telechargements/?{SELECTION}",
+                    "/explorateur/"]:
+            with self.subTest(url=url):
+                self.assertEqual(self.client.get(url).status_code, 200)
+
+    def test_selection_vide(self):
+        reponse = self.client.get("/?f=1")
+        self.assertContains(reponse, "Sélectionner au moins une année")
+
+    def test_valeurs_inconnues_ignorees(self):
+        reponse = self.client.get("/?f=1&annee=1990&annee=2025&dep=ZZ&catr=999&carte=<script>")
+        self.assertEqual(reponse.status_code, 200)
+        self.assertNotContains(reponse, "<script>alert")
+
+    def test_page_hors_limites(self):
+        self.assertEqual(self.client.get(f"/accidents/?{SELECTION}&page=999999").status_code, 200)
+        self.assertEqual(self.client.get(f"/accidents/?{SELECTION}&page=abc").status_code, 200)
+
+
+class VersionTests(SimpleTestCase):
+    def test_version_en_pied_de_page(self):
+        import tomllib
+
+        from django.conf import settings
+        with open(settings.BASE_DIR / "pyproject.toml", "rb") as f:
+            version = tomllib.load(f)["project"]["version"]
+        self.assertEqual(settings.VERSION, version)
+        for url in ["/telechargements/", "/explorateur/", "/nexistepas/"]:
+            with self.subTest(url=url):
+                self.assertContains(self.client.get(url), f'class="version" title="Numéro de release">v{version}<',
+                                    status_code=404 if url == "/nexistepas/" else 200)
+
+
+class ErreursTests(SimpleTestCase):
+    def test_404_sur_le_theme_de_la_route(self):
+        for url in ["/nexistepas/", "/accidents/209900000001/", "/accidents/12/"]:
+            with self.subTest(url=url):
+                reponse = self.client.get(url)
+                self.assertEqual(reponse.status_code, 404)
+                self.assertContains(reponse, "Route sans issue", status_code=404)
+
+    def test_500_et_503(self):
+        from django.test import RequestFactory
+
+        from tableau.views import erreur_serveur, page_indisponible
+        requete = RequestFactory().get("/", HTTP_HOST="127.0.0.1")
+        self.assertContains(erreur_serveur(requete), "Panne", status_code=500)
+        self.assertContains(page_indisponible(requete, "base"), "Travaux en cours", status_code=503)
+        self.assertContains(page_indisponible(requete, "delai"), "Embouteillage", status_code=503)
+
+    @override_settings(DUCKDB_FILE=__import__("pathlib").Path("/inexistant/base.duckdb"))
+    def test_base_absente_donne_503(self):
+        reponse = self.client.get("/")
+        self.assertEqual(reponse.status_code, 503)
+        self.assertIn("Retry-After", reponse)
+        self.assertContains(reponse, "Travaux en cours", status_code=503)
+
+
+class TelechargementsTests(SimpleTestCase):
+    def setUp(self):
+        cache.clear()
+
+    def test_fichier_complet(self):
+        reponse = self.client.get("/telechargements/fichiers/nomenclatures.csv.gz")
+        self.assertEqual(reponse.status_code, 200)
+        self.assertIn("attachment", reponse["Content-Disposition"])
+        self.assertIn("baac_nomenclatures_2005-2025.csv.gz", reponse["Content-Disposition"])
+
+    def test_fichier_complet_liste_fermee(self):
+        for url in ["/telechargements/fichiers/secret.parquet", "/telechargements/fichiers/accidents.duckdb",
+                    "/telechargements/fichiers/..%2Faccidents.parquet"]:
+            with self.subTest(url=url):
+                self.assertEqual(self.client.get(url).status_code, 404)
+
+    def test_export_selection(self):
+        reponse = self.client.get(f"/telechargements/selection/accidents.csv?{SELECTION}")
+        self.assertEqual(reponse.status_code, 200)
+        texte = b"".join(reponse.streaming_content).decode("utf-8-sig")
+        lignes = list(csv.reader(io.StringIO(texte)))
+        self.assertIn("num_acc", lignes[0])
+        self.assertIn("gravite_libelle", lignes[0])
+        f = lire_filtres(_get(SELECTION), requetes.options())
+        self.assertEqual(len(lignes) - 1, requetes.compter_accidents(f))
+
+    def test_export_usagers_lies_aux_accidents(self):
+        reponse = self.client.get(f"/telechargements/selection/usagers.csv?{SELECTION}")
+        texte = b"".join(reponse.streaming_content).decode("utf-8-sig")
+        lignes = list(csv.DictReader(io.StringIO(texte)))
+        self.assertTrue(lignes)
+        self.assertEqual({ligne["dep"] for ligne in lignes}, {"69"})
+
+    def test_export_table_inconnue(self):
+        self.assertEqual(self.client.get(f"/telechargements/selection/metadonnees.csv?{SELECTION}").status_code, 404)
+
+    def test_neutralisation_formules(self):
+        self.assertEqual(cellule_sure("=1+1"), "'=1+1")
+        self.assertEqual(cellule_sure("Lyon"), "Lyon")
+        self.assertEqual(cellule_sure(-3), -3)
+
+
+class SecuriteTests(SimpleTestCase):
+    def test_entetes(self):
+        reponse = self.client.get("/telechargements/")
+        self.assertIn("default-src 'none'", reponse["Content-Security-Policy"])
+        self.assertEqual(reponse["X-Frame-Options"], "DENY")
+
+    def test_theme_sans_redirection_ouverte(self):
+        reponse = self.client.get("/theme/?t=bitume&suivant=//exemple.com/")
+        self.assertEqual(reponse["Location"], "/")
+        self.assertEqual(reponse.cookies["theme"].value, "bitume")
+        reponse = self.client.get("/theme/?t=inconnu&suivant=/victimes/")
+        self.assertNotIn("theme", reponse.cookies)
+
+
+class DonneesTests(SimpleTestCase):
+    """Harmonisation des fichiers BAAC"""
+
+    def test_toutes_les_annees(self):
+        self.assertEqual(requetes.options()["annees"], list(range(2005, 2026)))
+
+    def test_tues_conformes_aux_fichiers_usagers(self):
+        # Tués (grav = 2) relevés dans les fichiers usagers officiels
+        attendus = {2005: 5543, 2010: 4172, 2018: 3392, 2019: 3498, 2020: 2780, 2025: 3515}
+        f = lire_filtres(_get("f=1&" + "&".join(f"annee={a}" for a in attendus)), requetes.options())
+        tues = requetes.agregats(f).groupby("annee")["tues"].sum().to_dict()
+        self.assertEqual(tues, attendus)
+
+    def test_departements_harmonises(self):
+        from donnees.base import requete_lignes
+        inconnus = requete_lignes("SELECT count(*) FROM accidents WHERE nom_dep IS NULL")[0][0]
+        self.assertEqual(inconnus, 0)
+        # Avant 2019, « 590 » devient « 59 » et « 201 » devient « 2A »
+        deps = {r[0] for r in requete_lignes("SELECT DISTINCT dep FROM accidents WHERE annee = 2010")}
+        self.assertIn("59", deps)
+        self.assertIn("2A", deps)
+        self.assertNotIn("590", deps)
+
+    def test_coordonnees_dans_l_emprise(self):
+        from donnees.base import requete_lignes
+        hors = requete_lignes("""SELECT count(*) FROM accidents WHERE length(dep) = 2 AND lat IS NOT NULL
+                                 AND NOT (lat BETWEEN 41 AND 51.5 AND lon BETWEEN -5.5 AND 10)""")[0][0]
+        self.assertEqual(hors, 0)
+
+
+def _get(query):
+    from django.http import QueryDict
+    return QueryDict(query)

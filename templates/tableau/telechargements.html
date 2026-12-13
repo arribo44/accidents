@@ -1,0 +1,155 @@
+{% extends "base.html" %}
+{% load format_fr %}
+{% block titre %}Téléchargements – Accidents de la route en France{% endblock %}
+{% block graphiques %}{% endblock %}
+{% block contenu %}
+<h1>Téléchargements</h1>
+<p class="chapo">Les chiffres de ce site proviennent des bases annuelles des accidents corporels de la circulation routière
+publiées par l'Observatoire national interministériel de la sécurité routière (ONISR) sur data.gouv.fr.
+Trois façons de récupérer les données : les fichiers harmonisés de ce site, un export de votre sélection,
+ou les fichiers officiels d'origine, année par année.</p>
+
+{% if liste_ancienne %}<p class="encadre alerte" role="status">data.gouv.fr est momentanément injoignable : la liste des fichiers officiels est la dernière connue{% if jeu.verifie_le %} (vérifiée le {{ jeu.verifie_le }}){% endif %}.</p>{% endif %}
+
+<nav class="sommaire" aria-label="Sur cette page">
+  <a href="#titre-complets">Fichiers harmonisés</a>
+  <a href="#titre-selection">Export de la sélection</a>
+  <a href="#titre-officiels">Fichiers officiels par année</a>
+  <a href="#titre-docs">Documentation</a>
+  <a href="#titre-citer">Réutiliser et citer</a>
+</nav>
+
+{% if base_absente %}
+<p class="encadre alerte">La base du site est en cours de préparation : les fichiers harmonisés et l'export seront disponibles dès qu'elle sera prête.</p>
+{% else %}
+
+<section class="panneau" aria-labelledby="titre-complets">
+  <h2 id="titre-complets">1. Fichiers harmonisés, toutes années ({{ meta.annee_min }}-{{ meta.annee_max }})</h2>
+  <p>Les {{ meta.nb_fichiers }} fichiers officiels réunis en une table par rubrique, dans un format unique pour toutes les années :
+  codes département et commune harmonisés, coordonnées en degrés décimaux, heure et date reconstituées, codes « non renseigné »
+  vides, et pour chaque code son libellé. Fichiers servis par ce site, construits le {{ meta.date_construction|date_fr }}.</p>
+  <div class="defilement">
+  <table class="tableau-sources">
+    <thead><tr><th scope="col">Table</th><th scope="col">Contenu</th><th scope="col" class="num">Lignes</th><th scope="col">Télécharger</th></tr></thead>
+    <tbody>
+    {% for fic in fichiers %}<tr>
+      <td class="titre-fichier"><strong>{{ fic.titre }}</strong></td>
+      <td>{{ fic.description }}</td>
+      <td class="num">{{ fic.lignes|nombre }}</td>
+      <td class="formats">{% for fmt in fic.formats %}<a class="bouton{% if forloop.first %} principal{% endif %}" href="{% url 'fichier_complet' fic.nom fmt.ext %}" download>{{ fmt.libelle }} · {{ fmt.taille|taille }}</a>{% endfor %}</td>
+    </tr>{% empty %}<tr><td colspan="4" class="aide">Les fichiers complets n'ont pas encore été produits (lancer <code>DATAS/create_duckdb.py</code>).</td></tr>{% endfor %}
+    </tbody>
+  </table>
+  </div>
+  <p class="aide">Parquet : format compact, lu directement par DuckDB, pandas, R (arrow), QGIS… CSV : séparateur virgule, UTF-8, compressé en gzip.
+  Les tables se relient par <code>num_acc</code> (numéro d'accident) et, pour usagers et véhicules, par <code>num_veh</code>.</p>
+</section>
+
+<div class="grille-2">
+  <section class="panneau" aria-labelledby="titre-selection">
+    <h2 id="titre-selection">2. Export de votre sélection (CSV)</h2>
+    {% if f.complet %}
+    <p>Sélection en cours : <strong>{{ resume_filtres }}</strong>, soit {{ nb_selection|nombre }} accidents.
+    Modifier la sélection depuis le <a href="{% url 'national' %}?{{ query_filtres }}">tableau de bord</a>.</p>
+    <ul class="liste-exports">
+      {% for code, titre in tables_selection.items %}<li><a class="bouton{% if forloop.first %} principal{% endif %}" href="{% url 'export_csv' code %}?{{ query_filtres }}">{{ titre }} de la sélection (CSV)</a></li>{% endfor %}
+    </ul>
+    <p class="aide">CSV en UTF-8 (lisible par Excel), avec codes et libellés ; 1 500 000 lignes au plus par export.
+    Les usagers, véhicules et lieux exportés sont ceux des accidents sélectionnés.</p>
+    {% else %}
+    <p>Aucune donnée sélectionnée : choisir au moins une année sur le <a href="{% url 'national' %}?{{ query_filtres }}">tableau de bord</a>.</p>
+    {% endif %}
+  </section>
+
+  <section class="panneau" aria-labelledby="titre-etat">
+    <h2 id="titre-etat">Les données de ce site</h2>
+    {% if fraicheur.statut == "a_jour" %}<p class="etat a_jour">✓ À jour : construites à partir de la dernière version de chaque fichier publié sur data.gouv.fr.</p>
+    {% elif fraicheur.statut == "nouvelle_version" %}<p class="etat nouvelle_version">{{ fraicheur.nb_differents }} fichier(s) publié(s) ou modifié(s) depuis la construction de la base ({{ fraicheur.differents|join:", " }}) : le site sera mis à jour prochainement.</p>
+    {% else %}<p class="etat inconnu">Fraîcheur non vérifiable pour le moment.</p>{% endif %}
+    <dl class="fiche">
+      <dt>Période</dt><dd>{{ meta.annee_min }} à {{ meta.annee_max }}</dd>
+      <dt>Fichiers sources</dt><dd>{{ meta.nb_fichiers }} (4 par année)</dd>
+      <dt>Accidents</dt><dd>{{ meta.lignes_accidents|nombre }}</dd>
+      <dt>Usagers</dt><dd>{{ meta.lignes_usagers|nombre }}</dd>
+      <dt>Base construite le</dt><dd>{{ meta.date_construction|date_fr }}</dd>
+    </dl>
+  </section>
+</div>
+{% endif %}
+
+<section class="panneau" aria-labelledby="titre-officiels">
+  <h2 id="titre-officiels">3. Fichiers officiels, année par année</h2>
+  {% if officiels %}
+  <p class="aide">Téléchargement direct depuis data.gouv.fr. Chaque année comprend quatre fichiers liés par le numéro d'accident :
+  caractéristiques (date, lieu, conditions), lieux (route), véhicules et usagers. Attention : leur format a changé en 2019
+  (séparateur, encodage, codes) ; les fichiers harmonisés ci-dessus en tiennent compte.</p>
+  <div class="defilement">
+  <table class="tableau-officiels">
+    <thead><tr><th scope="col">Année</th>{% for r in officiels.0.cellules %}<th scope="col">{{ r.rubrique }}</th>{% endfor %}<th scope="col">Véhicules immatriculés</th></tr></thead>
+    <tbody>
+    {% for ligne in officiels %}<tr>
+      <th scope="row">{{ ligne.annee }}</th>
+      {% for c in ligne.cellules %}<td>{% if c.r and c.r.url %}<a href="{{ c.r.url }}" target="_blank" rel="noopener noreferrer" aria-label="Télécharger {{ c.r.titre }} ({{ c.r.taille|taille }}), nouvel onglet">CSV · {{ c.r.taille|taille }}</a>
+        <span class="aide">{{ c.r.maj|date_fr }}{% if c.etat == "a_jour" %} · <span class="pastille a_jour" title="Fichier identique à celui utilisé par le site">utilisé</span>{% elif c.etat == "modifie" %} · <span class="pastille nouvelle_version" title="Fichier modifié depuis la construction de la base">modifié</span>{% elif c.etat == "nouveau" %} · <span class="pastille nouvelle_version" title="Fichier pas encore intégré au site">nouveau</span>{% endif %}</span>
+        {% if c.r.sha1 %}<details><summary>SHA-1</summary><code class="empreinte">{{ c.r.sha1 }}</code></details>{% endif %}
+        {% else %}<span class="aide">–</span>{% endif %}</td>{% endfor %}
+      <td>{% if ligne.immatricules and ligne.immatricules.url %}<a href="{{ ligne.immatricules.url }}" target="_blank" rel="noopener noreferrer" aria-label="Télécharger {{ ligne.immatricules.titre }}, nouvel onglet">CSV · {{ ligne.immatricules.taille|taille }}</a>{% else %}<span class="aide">–</span>{% endif %}</td>
+    </tr>{% endfor %}
+    </tbody>
+  </table>
+  </div>
+  <p class="aide">Véhicules immatriculés : liste complémentaire publiée depuis 2009, non utilisée par ce site.</p>
+  {% if autres %}
+  <h3>Autres fichiers du jeu de données</h3>
+  <ul class="liste-documents">
+    {% for r in autres %}<li>{% if r.url %}<a href="{{ r.url }}" target="_blank" rel="noopener noreferrer">{{ r.titre }}<span class="visuellement-cache"> (nouvel onglet)</span></a>{% else %}{{ r.titre }}{% endif %}
+      <span class="aide">{{ r.format|upper }} · {{ r.taille|taille }} · {{ r.maj|date_fr }} · non utilisé par ce site</span></li>{% endfor %}
+  </ul>
+  {% endif %}
+  <details class="aide-verification">
+    <summary>Vérifier l'intégrité d'un fichier téléchargé</summary>
+    <p>Calculez son empreinte et comparez-la à celle publiée (bouton « SHA-1 ») :</p>
+    <ul>
+      <li>Linux : <code>sha1sum nom_du_fichier</code></li>
+      <li>macOS : <code>shasum -a 1 nom_du_fichier</code></li>
+      <li>Windows (PowerShell) : <code>Get-FileHash nom_du_fichier -Algorithm SHA1</code></li>
+    </ul>
+  </details>
+  {% else %}
+  <p>{% if verification_active %}data.gouv.fr est momentanément injoignable : la liste des fichiers ne peut pas être affichée.{% else %}La consultation de data.gouv.fr est désactivée sur ce serveur.{% endif %}</p>
+  <p><a class="bouton" href="{{ url_jeu }}" target="_blank" rel="noopener noreferrer">Ouvrir le jeu de données sur data.gouv.fr ↗<span class="visuellement-cache"> (nouvel onglet)</span></a></p>
+  {% endif %}
+</section>
+
+<div class="grille-2">
+  <section class="panneau" aria-labelledby="titre-docs">
+    <h2 id="titre-docs">Documentation</h2>
+    {% if documents %}
+    <ul class="liste-documents">
+      {% for r in documents %}<li>{% if r.url %}<a href="{{ r.url }}" target="_blank" rel="noopener noreferrer">{{ r.titre }}<span class="visuellement-cache"> (nouvel onglet)</span></a>{% else %}{{ r.titre }}{% endif %}
+        {% if forloop.first %}<span class="pastille reference">À lire en premier</span>{% endif %}
+        <span class="aide">PDF · {{ r.taille|taille }} · {{ r.maj|date_fr }}</span></li>{% endfor %}
+    </ul>
+    {% endif %}
+    {% if jeu %}
+    <dl class="fiche">
+      <dt>Jeu de données</dt><dd>{{ jeu.titre }}</dd>
+      <dt>Producteur</dt><dd>{{ jeu.producteur|default:"Ministère de l'Intérieur (ONISR)" }}</dd>
+      <dt>Période couverte</dt><dd>{{ jeu.debut }} à {{ jeu.fin }}</dd>
+      <dt>Mise à jour</dt><dd>{{ jeu.frequence|capfirst }}, dernière le {{ jeu.maj|date_fr }}</dd>
+    </dl>
+    <p><a class="bouton" href="{{ jeu.page }}" target="_blank" rel="noopener noreferrer">Page du jeu de données sur data.gouv.fr ↗<span class="visuellement-cache"> (nouvel onglet)</span></a></p>
+    {% if jeu.verifie_le %}<p class="aide">Informations lues sur l'API data.gouv.fr le {{ jeu.verifie_le }} (actualisées toutes les heures).</p>{% endif %}
+    {% endif %}
+  </section>
+
+  <section class="panneau" aria-labelledby="titre-citer">
+    <h2 id="titre-citer">Réutiliser et citer</h2>
+    <p>Les données sont publiées sous {% if jeu %}{{ jeu.licence }}{% else %}Licence Ouverte{% endif %} : la réutilisation est libre, y compris commerciale,
+    à condition de mentionner la source et la date de dernière mise à jour. Par exemple :</p>
+    <blockquote class="citation">Source : ONISR, bases de données annuelles des accidents corporels de la circulation routière, data.gouv.fr{% if jeu.maj %}, mise à jour du {{ jeu.maj|date_fr }}{% endif %}.</blockquote>
+    <p class="aide">Les fichiers harmonisés de ce site sont une mise en forme des fichiers officiels : en cas de doute, ceux-ci font foi.
+    Depuis 2018, l'indicateur « blessé hospitalisé » n'est plus labellisé par l'Autorité de la statistique publique.</p>
+  </section>
+</div>
+{% endblock %}

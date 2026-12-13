@@ -1,0 +1,21 @@
+[project]
+name = "dashboard-accidents"
+version = "1.0.0"
+description = "Tableau de bord des accidents corporels de la circulation routière en France (Django + DuckDB)"
+requires-python = ">=3.12"
+
+[tool.ruff]
+line-length = 120
+target-version = "py312"
+extend-exclude = ["staticfiles"]
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "B", "UP", "S"]
+ignore = [
+    "S608",  # SQL construit : seuls des fragments constants ou des identifiants validés sont insérés
+    "S101",
+]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/*" = ["S"]
+"DATAS/create_duckdb.py" = ["E501"]  # requêtes SQL longues

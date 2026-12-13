@@ -1,0 +1,20 @@
+# Journal des versions
+
+Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/) ; versionnage sémantique.
+
+## [1.0.0] – 2026-12-13
+
+Première release.
+
+### Ajouté
+- Téléchargement des fichiers BAAC 2005-2025 depuis data.gouv.fr (`DATAS/telecharger.py`, SHA-1 vérifié
+  quand il est publié) et construction d'une base DuckDB harmonisée (`DATAS/create_duckdb.py`).
+- Tableau de bord : indicateurs clés, évolution annuelle, saisonnalité, jour × heure, carte et classement
+  des départements, conditions de l'accident.
+- Page Victimes : modes de déplacement, gravité, catégorie d'usager, pyramide des âges, motif du déplacement.
+- Carte des accidents géolocalisés, liste paginée et fiche détaillée de chaque accident.
+- Page Téléchargements : fichiers harmonisés (Parquet, CSV gzip), export CSV de la sélection, fichiers
+  officiels année par année avec leur état, documentation et citation.
+- Explorateur des tables de la base.
+- Quatre thèmes visuels ; pages d'erreur 404, 500 et 503 illustrées sur le thème de la route.
+- Numéro de release affiché en bas à droite de chaque page.

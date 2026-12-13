@@ -1,0 +1,29 @@
+{% extends "erreurs/base_erreur.html" %}
+{% block titre_erreur %}Route sans issue{% endblock %}
+{% block code %}404{% endblock %}
+{% block titre_page %}Route sans issue : cette page n'existe pas{% endblock %}
+{% block illustration %}
+{% comment %}Panneau « voie sans issue » au bord d'une route qui s'arrête net{% endcomment %}
+<svg viewBox="0 0 220 170" width="220" height="170" focusable="false">
+  <path d="M10 160L80 70h30l40 90z" fill="#e3ebff" stroke="#1d4ed8" stroke-width="3" stroke-linejoin="round"/>
+  <path d="M95 82v10M95 104v14M95 132v18" stroke="#ffffff" stroke-width="5" stroke-linecap="round"/>
+  <path d="M70 66h50" stroke="#b42318" stroke-width="8" stroke-linecap="round"/>
+  <path d="M74 66l-6 -10M86 66l-6 -10M98 66l-6 -10M110 66l-6 -10" stroke="#ffffff" stroke-width="3"/>
+  <path d="M176 160V62" stroke="#1f2328" stroke-width="6" stroke-linecap="round"/>
+  <rect x="146" y="10" width="60" height="60" rx="8" fill="#1d4ed8" stroke="#1f2328" stroke-width="3"/>
+  <path d="M176 60V30" stroke="#ffffff" stroke-width="10"/>
+  <rect x="160" y="20" width="32" height="10" fill="#b42318"/>
+</svg>
+{% endblock %}
+{% block explication %}
+<p>Aucune page ne correspond à l'adresse <code>{{ chemin }}</code>.</p>
+<p>Le lien est peut-être incomplet ou a été modifié. Pour une fiche d'accident, le numéro compte
+12 chiffres, dont l'année sur les 4 premiers (par exemple <code>202500000001</code>), et doit figurer
+dans l'une des bases annuelles publiées par l'ONISR.</p>
+<p>Faites demi-tour : le tableau de bord ou la carte permettent de retrouver n'importe quel accident.</p>
+{% endblock %}
+{% block actions %}
+<a class="bouton principal" href="{% url 'national' %}">Tableau de bord</a>
+<a class="bouton" href="{% url 'accidents' %}">Carte et liste des accidents</a>
+<a class="bouton" href="{% url 'telechargements' %}">Téléchargements</a>
+{% endblock %}

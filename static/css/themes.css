@@ -1,0 +1,131 @@
+/*
+ * Thèmes visuels du site, choisis dans l'en-tête (attribut data-theme sur <html>).
+ * Le thème « clair » est celui de app.css. Chaque thème redéfinit les variables,
+ * puis ajoute quelques touches propres à son ambiance.
+ * Aucune police externe (CSP stricte) : uniquement des polices système.
+ * Aucun logo ni élément de charte officielle : de simples ambiances.
+ */
+
+/* ───────────────────────── Route de nuit ───────────────────────── */
+:root[data-theme="bitume"] {
+  color-scheme: dark;
+  --fond: #15171a;
+  --surface: #1f2226;
+  --surface-2: #292d32;
+  --bordure: #3a3f46;
+  --texte: #ebe8e0;
+  --discret: #a7abb1;
+  --accent: #f2c94c;
+  --accent-doux: #3a3421;
+  --hausse: #ff7a6b;
+  --baisse: #63d297;
+  --alerte-fond: #3b2f12;
+  --alerte-bord: #a8841f;
+  --sur-accent: #17181a;
+  --info-bord: #6b5a26;
+  --succes-fond: #173325;
+  --succes-bord: #2f6b4b;
+  --attention-texte: #f2c94c;
+  --infobulle-fond: rgba(31, 34, 38, .97);
+  --ombre: rgba(0, 0, 0, .5);
+  --entete-fond: #101214;
+  --entete-texte: #f4f2ec;
+  --entete-lien: #b9bcc1;
+  --entete-bord: #101214;
+  --entete-repere: #f2c94c;
+  --grave-1: #ff7a6b; --grave-2: #f2c94c; --grave-3: #a7abb1;
+  --graph-1: #f2c94c; --graph-2: #6cb4ee; --graph-3: #ff7a6b; --graph-4: #63d297;
+  --graph-5: #c49bf2; --graph-6: #ff9f43; --graph-7: #4dd0e1; --graph-8: #e0e0e0;
+  --graph-sequence: goldred;
+}
+/* Marquage au sol : ligne discontinue sous l'en-tête */
+[data-theme="bitume"] .entete {
+  border-bottom: 4px solid transparent;
+  border-image: repeating-linear-gradient(90deg, #f4f2ec 0 34px, transparent 34px 58px) 4;
+}
+[data-theme="bitume"] .carte-indicateur .valeur { color: var(--accent); }
+[data-theme="bitume"] .panneau, [data-theme="bitume"] .carte-indicateur { box-shadow: 0 1px 0 rgba(255, 255, 255, .03) inset; }
+[data-theme="bitume"] .principal { font-weight: 600; }
+
+/* ───────────────────────── Panneau de chantier ───────────────────────── */
+:root[data-theme="signalisation"] {
+  color-scheme: light;
+  --fond: #fff7dd;
+  --surface: #ffffff;
+  --surface-2: #fff0c0;
+  --bordure: #ecd283;
+  --texte: #1c1b18;
+  --discret: #59523f;
+  --accent: #c2410c;
+  --accent-doux: #ffe6d3;
+  --hausse: #b91c1c;
+  --baisse: #15803d;
+  --alerte-fond: #fff1b8;
+  --alerte-bord: #e0a800;
+  --rayon: 4px;
+  --sur-accent: #ffffff;
+  --info-bord: #f4b48a;
+  --succes-fond: #e6f4e8;
+  --succes-bord: #9fd0a8;
+  --attention-texte: #7a3e00;
+  --infobulle-fond: rgba(255, 255, 255, .98);
+  --ombre: rgba(90, 60, 0, .18);
+  --entete-fond: #ffcc00;
+  --entete-texte: #141414;
+  --entete-lien: #2b2b2b;
+  --entete-bord: #141414;
+  --entete-repere: #141414;
+  --police-titres: "Arial Narrow", "Liberation Sans Narrow", "Roboto Condensed", system-ui, sans-serif;
+  --grave-1: #b91c1c; --grave-2: #c2410c; --grave-3: #6b6450;
+  --graph-1: #c2410c; --graph-2: #1d4ed8; --graph-3: #b91c1c; --graph-4: #0f766e;
+  --graph-5: #a16207; --graph-6: #7c3aed; --graph-7: #475569; --graph-8: #db2777;
+  --graph-sequence: orangered;
+}
+/* Balisage rouge et blanc sous l'en-tête */
+[data-theme="signalisation"] .entete {
+  border-bottom: 10px solid transparent;
+  border-image: repeating-linear-gradient(-45deg, #d7261e 0 14px, #ffffff 14px 28px) 10;
+}
+[data-theme="signalisation"] h1, [data-theme="signalisation"] h2, [data-theme="signalisation"] .marque {
+  text-transform: uppercase; letter-spacing: .02em;
+}
+[data-theme="signalisation"] .panneau, [data-theme="signalisation"] .carte-indicateur {
+  border: 2px solid #1c1b18; box-shadow: 3px 3px 0 #ffcc00;
+}
+[data-theme="signalisation"] .carte-indicateur.accent { border-left: 8px solid var(--hausse); }
+
+/* ───────────────────────── Bleu institutionnel ───────────────────────── */
+:root[data-theme="institutionnel"] {
+  color-scheme: light;
+  --fond: #f2f4f8;
+  --surface: #ffffff;
+  --surface-2: #e8edf5;
+  --bordure: #c9d3e3;
+  --texte: #161b2e;
+  --discret: #4a5470;
+  --accent: #1f3a93;
+  --accent-doux: #e6ebf8;
+  --hausse: #b0172e;
+  --baisse: #18753c;
+  --rayon: 4px;
+  --sur-accent: #ffffff;
+  --info-bord: #b7c4e8;
+  --succes-fond: #e3f1e8;
+  --succes-bord: #a3cdb2;
+  --attention-texte: #7a4300;
+  --infobulle-fond: rgba(255, 255, 255, .98);
+  --ombre: rgba(22, 27, 46, .14);
+  --entete-fond: #1f3a93;
+  --entete-texte: #ffffff;
+  --entete-lien: #d6def5;
+  --entete-bord: #1f3a93;
+  --entete-repere: #ffffff;
+  --police-titres: "Marianne", "Segoe UI", "Helvetica Neue", Arial, sans-serif;
+  --grave-1: #b0172e; --grave-2: #c25e00; --grave-3: #4a5470;
+  --graph-1: #1f3a93; --graph-2: #c8102e; --graph-3: #5b8bd6; --graph-4: #2f8f6b;
+  --graph-5: #e08a00; --graph-6: #7d4fb5; --graph-7: #8a93a8; --graph-8: #00a3c4;
+  --graph-sequence: blues;
+}
+[data-theme="institutionnel"] .entete { border-bottom: 4px solid #c8102e; }
+[data-theme="institutionnel"] .choix-theme label { color: #d6def5; }
+[data-theme="institutionnel"] h2 { color: var(--accent); }
