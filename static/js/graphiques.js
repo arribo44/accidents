@@ -37,11 +37,87 @@
     };
   }
 
+  // --- Cartes zoomables (usermeta.zoom posé côté serveur : cartes des accidents) ---------------
+  // Vega-Lite n'offre pas de zoom sur une projection : la spécification est compilée en Vega et le
+  // cadrage automatique (fit) remplacé par une échelle et un centre pilotés par des signaux.
+  // Molette : zoom autour du pointeur ; glisser : déplacement ; double-clic : cadrage initial.
+  const ZOOM_MAX = 80;
+  const RAD = Math.PI / 180;
+  const mercator = function (lat) { return Math.log(Math.tan(Math.PI / 4 + lat * RAD / 2)); };
+
+  function specZoomable(spec, config) {
+    const zoom = spec.usermeta && spec.usermeta.zoom;
+    if (!zoom || !window.vegaLite || !zoom.emprise) return null;
+    const e = zoom.emprise;  // [lon min, lat min, lon max, lat max]
+    const vg = window.vegaLite.compile(spec, { config: config }).spec;
+    if (!vg.projections || vg.projections.length !== 1) return null;
+    const initial = { z: 1, lon: (e[0] + e[2]) / 2, ym: (mercator(e[1]) + mercator(e[3])) / 2 };
+    const litteral = function (v) { return '{z: ' + v.z + ', lon: ' + v.lon + ', ym: ' + v.ym + '}'; };
+    const nouveauZ = 'clamp(vue.z * pow(1.002, -event.deltaY), 1, ' + ZOOM_MAX + ')';
+    vg.signals = (vg.signals || []).concat([
+      // pixels par radian au zoom 1 : l'emprise tient dans la carte
+      { name: 'k0', update: 'min(width / ' + (e[2] - e[0]) * RAD + ', height / ' + (mercator(e[3]) - mercator(e[1])) + ')' },
+      { name: 'debut', value: null, on: [{ events: 'mousedown', update: '{x: x(), y: y(), lon: vue.lon, ym: vue.ym}' }] },
+      { name: 'vue', value: initial, on: [
+        { events: 'wheel!', force: true, update:
+          '{z: ' + nouveauZ + ', lon: vue.lon + (x() - width / 2) / k0 * (1 / vue.z - 1 / ' + nouveauZ + ') / PI * 180,' +
+          ' ym: vue.ym - (y() - height / 2) / k0 * (1 / vue.z - 1 / ' + nouveauZ + ')}' },
+        { events: '[mousedown, window:mouseup] > window:mousemove!', update:
+          '{z: vue.z, lon: debut.lon - (x() - debut.x) / (k0 * vue.z) / PI * 180, ym: debut.ym + (y() - debut.y) / (k0 * vue.z)}' },
+        { events: 'dblclick!', update: litteral(initial) },
+      ] },
+      { name: 'centre_lat', update: '(2 * atan(exp(vue.ym)) - PI / 2) / PI * 180' },
+    ]);
+    vg.projections = [{
+      name: vg.projections[0].name, type: 'mercator',
+      scale: { signal: 'k0 * vue.z' }, center: { signal: '[vue.lon, centre_lat]' },
+      translate: { signal: '[width / 2, height / 2]' },
+    }];
+    vg.marks.forEach(function (m) { m.clip = true; });  // rien ne déborde du cadre en zoomant
+    return { spec: vg, initial: initial };
+  }
+
+  function bouton(texte, titre, action) {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.textContent = texte;
+    b.title = titre;
+    b.setAttribute('aria-label', titre);
+    b.addEventListener('click', action);
+    return b;
+  }
+
+  function activerZoom(element, view, initial) {
+    const regler = function (v) { view.signal('vue', v).runAsync(); };
+    const facteur = function (f) {
+      const v = view.signal('vue');
+      regler({ z: Math.min(ZOOM_MAX, Math.max(1, v.z * f)), lon: v.lon, ym: v.ym });
+    };
+    const commandes = document.createElement('div');
+    commandes.className = 'zoom-carte';
+    commandes.append(bouton('+', 'Zoomer', function () { facteur(1.6); }),
+                     bouton('−', 'Dézoomer', function () { facteur(1 / 1.6); }),
+                     bouton('⟲', 'Revenir au cadrage initial', function () { regler(initial); }));
+    element.classList.add('zoomable');
+    element.append(commandes);
+
+    // Un clic sur un point ouvre sa fiche, sauf à la fin d'un glisser-déplacer
+    let depart = null;
+    view.addEventListener('mousedown', function (event) { depart = [event.clientX, event.clientY]; });
+    view.addEventListener('click', function (event, item) {
+      const glisse = depart && Math.hypot(event.clientX - depart[0], event.clientY - depart[1]) > 4;
+      const lien = item && item.datum && item.datum.lien;
+      if (!glisse && typeof lien === 'string' && /^\/accidents\/20[0-9]{10}\/$/.test(lien)) {
+        window.location.assign(lien);
+      }
+    });
+  }
+
   function afficher(element, config) {
     const source = document.getElementById(element.dataset.spec);
     if (!source) return;
     const spec = JSON.parse(source.textContent);
-    vegaEmbed(element, spec, {
+    const options = {
       renderer: 'canvas',
       actions: false,
       ast: true,
@@ -50,8 +126,16 @@
       formatLocale: LOCALE_FR,
       tooltip: { disableDefaultStyle: true },
       config: config,
-    }).then(function (resultat) {
+    };
+    let zoom = null;
+    try { zoom = specZoomable(spec, config); } catch (erreur) { console.error(erreur); }
+    if (zoom) {  // spécification Vega déjà compilée avec la configuration du thème
+      options.mode = 'vega';
+      delete options.config;
+    }
+    vegaEmbed(element, zoom ? zoom.spec : spec, options).then(function (resultat) {
       vues.set(element, resultat);
+      if (zoom) activerZoom(element, resultat.view, zoom.initial);
     }).catch(function (erreur) {
       element.textContent = 'Graphique indisponible.';
       console.error(erreur);

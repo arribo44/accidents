@@ -142,6 +142,16 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--accent); }
 .panneau-territoire .maille { color: var(--discret); font-weight: normal; font-size: .85rem; }
 .graphique .vega-embed { width: 100%; }
 .graphique canvas { max-width: 100%; }
+/* Cartes zoomables : boutons en haut à droite, curseur de déplacement */
+.graphique.zoomable { position: relative; }
+.graphique.zoomable canvas { cursor: grab; touch-action: pan-y; }
+.zoom-carte { position: absolute; top: .4rem; right: .4rem; display: flex; flex-direction: column; gap: .25rem; }
+.zoom-carte button {
+  width: 2rem; height: 2rem; padding: 0; border: 1px solid var(--bordure); border-radius: 6px;
+  background: var(--surface); color: var(--texte); font-size: 1.1rem; line-height: 1; cursor: pointer;
+}
+.zoom-carte button:hover { border-color: var(--accent); color: var(--accent); }
+.zoom-carte button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 
 table { border-collapse: collapse; width: 100%; font-size: .9rem; }
 th, td { padding: .35rem .6rem; border-bottom: 1px solid var(--bordure); text-align: left; white-space: nowrap; }

@@ -256,17 +256,40 @@ def carte_points(df, contours, ordre_gravite, hauteur=None):
         df = None
     else:
         df = donnees = df.assign(date=df["date"].astype(str))
-    couches.append(alt.Chart(donnees).mark_circle(size=22, opacity=0.75).encode(
+    # Pas d'encodage href : le lien (champ « lien ») est suivi par graphiques.js, sauf à la fin d'un
+    # glisser-déplacer de la carte (zoom).
+    couches.append(alt.Chart(donnees).mark_circle(size=22, opacity=0.75, cursor="pointer").encode(
         longitude="lon:Q", latitude="lat:Q",
         color=alt.Color("gravite_libelle:N", title="Gravité",
                         scale=alt.Scale(domain=ordre_gravite[:3], range=COULEURS_GRAVITE),
                         legend=alt.Legend(orient="bottom")),
         order=alt.Order("gravite:Q", sort="descending"),  # les accidents mortels dessinés au-dessus
-        href="lien:N",
         tooltip=[alt.Tooltip("date:N", title="Date"), alt.Tooltip("nom_commune:N", title="Commune"),
                  alt.Tooltip("gravite_libelle:N", title="Gravité"),
                  alt.Tooltip("nb_tues:Q", title="Tués"), alt.Tooltip("nb_blesses_hosp:Q", title="Blessés hospitalisés"),
                  alt.Tooltip("nb_blesses_legers:Q", title="Blessés légers")],
     ))
     hauteur = hauteur or _hauteur(contours, df, largeur=760, maximum=640)
-    return _spec(alt.layer(*couches).project(type="mercator").properties(height=hauteur))
+    spec = _spec(alt.layer(*couches).project(type="mercator").properties(height=hauteur))
+    emprise = _emprise(contours, df)
+    if emprise:
+        # Lu par graphiques.js : carte zoomable (molette, glisser, double-clic, boutons) cadrée sur l'emprise
+        spec["usermeta"] = {"zoom": {"emprise": emprise}}
+    return spec
+
+
+def _emprise(features, points=None, marge=0.02):
+    """Emprise [lon min, lat min, lon max, lat max] du fond de carte et des points connus"""
+    xs, ys = [], []
+    for f in features or []:
+        x0, y0, x1, y1 = shapely.geometry.shape(f["geometry"]).bounds
+        xs += [x0, x1]
+        ys += [y0, y1]
+    if points is not None and len(points):
+        xs += list(points["lon"])
+        ys += list(points["lat"])
+    if not xs:
+        return None
+    dx = max(max(xs) - min(xs), 0.02) * marge
+    dy = max(max(ys) - min(ys), 0.02) * marge
+    return [round(min(xs) - dx, 4), round(min(ys) - dy, 4), round(max(xs) + dx, 4), round(max(ys) + dy, 4)]

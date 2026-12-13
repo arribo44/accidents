@@ -12,7 +12,7 @@
 <section class="panneau">
   <h2 id="titre-cartes">Carte</h2>
   {% if territoires %}
-  <p class="aide">Un clic sur un point ouvre la fiche de l'accident. Avant 2015, peu d'accidents sont géolocalisés ; en Polynésie française, en Nouvelle-Calédonie et à Wallis-et-Futuna, les données commencent en 2019.</p>
+  <p class="aide">Un clic sur un point ouvre la fiche de l'accident. Zoom : molette ou boutons + et −, glisser pour se déplacer, double-clic ou ⟲ pour revenir au cadrage initial. Avant 2015, peu d'accidents sont géolocalisés ; en Polynésie française, en Nouvelle-Calédonie et à Wallis-et-Futuna, les données commencent en 2019.</p>
   {% include "tableau/_onglets_territoires.html" with query=query_onglets titre_id="titre-cartes" %}
   {% else %}
   <p class="aide">Aucun accident géolocalisé dans la sélection.</p>

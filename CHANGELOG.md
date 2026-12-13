@@ -2,6 +2,14 @@
 
 Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/) ; versionnage sémantique.
 
+## [1.3.0] – 2026-12-13
+
+### Ajouté
+- Carte des accidents (page « Carte et liste » et fiche d'un accident) zoomable : molette (zoom autour du
+  pointeur), glisser pour se déplacer, double-clic ou bouton ⟲ pour revenir au cadrage initial, boutons
+  + et − pour le clavier et les écrans tactiles. Un clic sur un point ouvre toujours sa fiche, sauf à la fin
+  d'un déplacement.
+
 ## [1.2.0] – 2026-12-13
 
 ### Ajouté

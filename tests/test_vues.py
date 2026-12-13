@@ -109,6 +109,16 @@ class CartePointsTests(CartesTests):
         self.assertTrue(all(163 < p["lon"] < 169 and p["lien"].startswith("/accidents/") for p in donnees))
         self.assertContains(reponse, "hors du cadre de la carte (Tuamotu, Marquises, Australes et Gambier)")
 
+    def test_cartes_zoomables(self):
+        """Emprise transmise au navigateur (zoom) ; lien suivi par le script, pas d'encodage href"""
+        specs = self.specs(self.client.get("/accidents/?f=1&annee=2025&dep=69&dep=988"))
+        for code, spec in specs.items():
+            with self.subTest(territoire=code):
+                x0, y0, x1, y1 = spec["usermeta"]["zoom"]["emprise"]
+                self.assertTrue(x0 < x1 and y0 < y1)
+                self.assertNotIn("href", spec["layer"][-1]["encoding"])
+        self.assertTrue(4.2 < specs["metropole"]["usermeta"]["zoom"]["emprise"][0] < 4.4)  # Rhône
+
     def test_cadre_de_la_polynesie(self):
         """Points de la Polynésie limités aux îles de la Société"""
         donnees = self.client.get("/api/points/987.json?f=1&annee=2024&annee=2025").json()

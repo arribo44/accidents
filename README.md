@@ -1,6 +1,6 @@
 # Tableau de bord des accidents de la route en France
 
-Version **1.2.0** · voir [CHANGELOG.md](CHANGELOG.md).
+Version **1.3.0** · voir [CHANGELOG.md](CHANGELOG.md).
 
 Application **Django** qui interroge une base **DuckDB** (lecture seule) construite à partir des
 [bases de données annuelles des accidents corporels de la circulation routière](https://www.data.gouv.fr/datasets/53698f4ca3a729239d2036df/)
@@ -25,7 +25,7 @@ python3 -m venv .venv
 |---|---|
 | `/` | Tableau de bord : accidents, tués, blessés, indice de gravité ; évolution annuelle ; mois, jour × heure ; carte de la France métropolitaine par département et, par une icône par territoire, cartes des communes d'outre-mer (Guadeloupe, Martinique, Guyane, La Réunion, Mayotte, Saint-Pierre-et-Miquelon, Saint-Barthélemy, Saint-Martin, Nouvelle-Calédonie, Polynésie française, Wallis-et-Futuna) ; classement des départements (5 mesures) ; milieu, type de route, luminosité, météo, collision |
 | `/victimes/` | Victimes par mode de déplacement (voiture, moto, vélo, EDP, piéton…), gravité, catégorie d'usager, âge et sexe, motif du déplacement |
-| `/accidents/` | Carte des accidents géolocalisés, avec les mêmes icônes par territoire (métropole et outre-mer ; 5 000 points au plus par territoire, les plus graves d'abord, chargés à l'ouverture de l'onglet par `/api/points/<territoire>.json`) et liste paginée |
+| `/accidents/` | Carte zoomable (molette, glisser, double-clic, boutons + − ⟲) des accidents géolocalisés, avec les mêmes icônes par territoire (métropole et outre-mer ; 5 000 points au plus par territoire, les plus graves d'abord, chargés à l'ouverture de l'onglet par `/api/points/<territoire>.json`) et liste paginée |
 | `/accidents/<n° à 12 chiffres>/` | Fiche d'un accident : circonstances, route, véhicules, usagers, position |
 | `/telechargements/` | **Téléchargements** : fichiers harmonisés toutes années (Parquet, CSV gzip), export CSV de la sélection (accidents, usagers, véhicules, lieux), fichiers officiels année par année (liens data.gouv.fr, état par rapport à la base), documentation, citation |
 | `/explorateur/` | Explorateur de toutes les tables et vues de la base |
