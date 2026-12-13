@@ -214,15 +214,45 @@ def liste_accidents(f, tri, offset, limite):
 
 
 @cache_par_version(maxsize=100)
-def points(f, limite):
-    """Accidents géolocalisés, les plus graves d'abord (pour la carte)"""
+def _clause_territoire(f, territoire, cadre):
+    """Clause WHERE des accidents géolocalisés d'un territoire : « metropole » (départements à deux
+    caractères) ou code d'un territoire d'outre-mer, éventuellement limité à un cadre [lon min, lat min,
+    lon max, lat max]."""
     where, params = clause_where(f)
+    clauses = [where, "lat IS NOT NULL"]
+    if territoire == "metropole":
+        clauses.append("length(dep) = 2")
+    else:
+        clauses.append("dep = $territoire")
+        params["territoire"] = territoire
+    if cadre:
+        clauses.append("lon BETWEEN $lon_min AND $lon_max AND lat BETWEEN $lat_min AND $lat_max")
+        params.update(lon_min=cadre[0], lat_min=cadre[1], lon_max=cadre[2], lat_max=cadre[3])
+    return " AND ".join(clauses), params
+
+
+def points(f, limite, territoire="metropole", cadre=None):
+    """Accidents géolocalisés d'un territoire, les plus graves d'abord (pour la carte)"""
+    where, params = _clause_territoire(f, territoire, cadre)
     return requete(f"""
         SELECT num_acc, lat, lon, gravite, date, nb_tues, nb_blesses_hosp, nb_blesses_legers, nom_commune, dep
-        FROM accidents WHERE {where} AND lat IS NOT NULL
+        FROM accidents WHERE {where}
         ORDER BY gravite, date DESC NULLS LAST, num_acc
         LIMIT {int(limite)}
     """, params)
+
+
+def compter_points(f, territoire="metropole", cadre=None):
+    where, params = _clause_territoire(f, territoire, cadre)
+    return requete_lignes(f"SELECT count(*) FROM accidents WHERE {where}", params)[0][0]
+
+
+def geolocalises_par_dep(f):
+    """Nombre d'accidents géolocalisés par département (pour savoir quels territoires cartographier)"""
+    where, params = clause_where(f)
+    return dict(requete_lignes(f"""
+        SELECT dep, count(lat) FROM accidents WHERE {where} GROUP BY dep HAVING count(lat) > 0
+    """, params))
 
 
 def compter_geolocalises(f):

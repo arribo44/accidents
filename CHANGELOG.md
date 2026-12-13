@@ -2,6 +2,22 @@
 
 Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/) ; versionnage sémantique.
 
+## [1.2.0] – 2026-12-13
+
+### Ajouté
+- Cartes de la Nouvelle-Calédonie, de la Polynésie française (cadrée sur les îles de la Société ; Tahiti et
+  Moorea pour la carte par commune) et de Wallis-et-Futuna (île de Wallis), au tableau de bord et sur la page
+  « Carte et liste ».
+- Page « Carte et liste » : même dispositif que le tableau de bord, une icône par territoire (métropole et
+  outre-mer), chaque carte sur fond de ses départements ou de ses communes. Les points sont chargés à
+  l'ouverture de l'onglet (`/api/points/<territoire>.json`), 5 000 au plus par territoire.
+- Fiche d'un accident d'outre-mer : carte sur fond des communes voisines.
+
+### Modifié
+- Contours d'outre-mer tirés du jeu « Contours administratifs » de data.gouv.fr (ODbL), en longitude /
+  latitude, au lieu des tracés SVG déjà projetés : ils servent aussi de fond à la carte des accidents.
+- Légendes des cartes au format des valeurs (une seule commune colorée affichait « 10,000000 »).
+
 ## [1.1.0] – 2026-12-13
 
 ### Ajouté

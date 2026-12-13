@@ -57,7 +57,8 @@ class CartesTests(SimpleTestCase):
     def test_metropole_par_defaut_et_onglets_outre_mer(self):
         reponse = self.client.get("/")
         specs = self.specs(reponse)
-        self.assertEqual(list(specs), ["metropole", "971", "972", "973", "974", "976", "975", "977", "978"])
+        self.assertEqual(list(specs), ["metropole", "971", "972", "973", "974", "976", "975", "977", "978",
+                                       "988", "987", "986"])
         self.assertContains(reponse, 'id="onglet-metropole" aria-controls="panneau-metropole"')
         self.assertRegex(reponse.content.decode(), r'id="onglet-metropole"[^>]*aria-selected="true"')
         self.assertRegex(reponse.content.decode(), r'id="panneau-974"[^>]*hidden')
@@ -90,6 +91,41 @@ class CartesTests(SimpleTestCase):
         gris, colores = spec["layer"]
         self.assertEqual(len(self.donnees(spec, gris)), 94)
         self.assertEqual({v["properties"]["code"] for v in self.donnees(spec, colores)}, {"22", "18"})
+
+
+class CartePointsTests(CartesTests):
+    """Page « Carte et liste » : mêmes onglets, points chargés depuis /api/points/"""
+
+    def test_onglets_et_points_par_api(self):
+        reponse = self.client.get("/accidents/?f=1&annee=2024&annee=2025")
+        specs = self.specs(reponse)
+        self.assertEqual(list(specs), ["metropole", "971", "972", "973", "974", "976", "975", "977", "978",
+                                       "988", "987", "986"])
+        self.assertLess(len(reponse.content), 1_500_000)  # points hors de la page
+        points = specs["988"]["layer"][-1]["data"]
+        self.assertTrue(points["url"].startswith("/api/points/988.json?f=1&annee=2024&annee=2025"))
+        donnees = self.client.get(points["url"]).json()
+        self.assertGreater(len(donnees), 100)
+        self.assertTrue(all(163 < p["lon"] < 169 and p["lien"].startswith("/accidents/") for p in donnees))
+        self.assertContains(reponse, "hors du cadre de la carte (Tuamotu, Marquises, Australes et Gambier)")
+
+    def test_cadre_de_la_polynesie(self):
+        """Points de la Polynésie limités aux îles de la Société"""
+        donnees = self.client.get("/api/points/987.json?f=1&annee=2024&annee=2025").json()
+        self.assertTrue(donnees)
+        self.assertTrue(all(-152.5 <= p["lon"] <= -148.5 and -18 <= p["lat"] <= -16 for p in donnees))
+
+    def test_api_points_controlee(self):
+        self.assertEqual(self.client.get("/api/points/999.json").status_code, 404)
+        self.assertEqual(self.client.get("/api/points/abc.json").status_code, 404)
+        self.assertEqual(self.client.get("/api/points/972.json?f=1").json(), [])  # aucune année
+
+    def test_fiche_outre_mer(self):
+        from donnees.base import requete_lignes
+        num = requete_lignes("SELECT num_acc FROM accidents WHERE dep = '988' AND lat IS NOT NULL LIMIT 1")[0][0]
+        spec = json.loads(re.search(r'<script id="spec-carte" type="application/json">(.*?)</script>',
+                                    self.client.get(f"/accidents/{num}/").content.decode(), re.S).group(1))
+        self.assertEqual(len(spec["layer"]), 2)  # communes voisines et point
 
 
 class VersionTests(SimpleTestCase):

@@ -8,9 +8,11 @@ import re
 import threading
 
 import pandas as pd
+import shapely
 from django.conf import settings
-from django.http import FileResponse, Http404, HttpResponseRedirect, JsonResponse, StreamingHttpResponse
+from django.http import FileResponse, Http404, HttpResponse, HttpResponseRedirect, JsonResponse, StreamingHttpResponse
 from django.shortcuts import render
+from django.urls import reverse
 from django.utils.http import url_has_allowed_host_and_scheme
 from django.views.decorators.http import require_GET
 
@@ -155,9 +157,7 @@ def national(request):
     milieu = milieu[milieu["agg"].notna()]
 
     territoires = cartes_territoires(f, par_dep, colonne, titre_mesure, format_mesure)
-    demande = request.GET.get("territoire")
-    territoire = demande if demande in {t["code"] for t in territoires} else (
-        territoires[0]["code"] if territoires else None)
+    territoire = choisir_territoire(request, territoires)
 
     ctx.update(
         territoires=territoires,
@@ -201,31 +201,61 @@ def national(request):
     return render(request, "tableau/national.html", ctx)
 
 
-def cartes_territoires(f, par_dep, colonne, titre_mesure, format_mesure):
-    """Une carte par territoire présent dans la sélection : la métropole par département, puis
-    chaque territoire d'outre-mer disposant d'un fond de carte, par commune."""
+def territoires_presents(deps):
+    """Territoires cartographiables parmi les départements `deps` : la métropole d'abord, puis l'outre-mer
+    dans l'ordre des icônes. Chaque entrée : code, nom, court, icone et, pour l'outre-mer, le cadre."""
     contours = graphiques.contours_outre_mer()
     territoires = []
-    if (par_dep.index.str.len() == 2).any():
-        territoires.append({
-            "code": "metropole", "nom": "France métropolitaine", "court": "Métropole", "maille": "département",
-            "icone": contours["icones"]["metropole"],
-            "spec": graphiques.carte_departements(par_dep, colonne, titre_mesure, format_valeur=format_mesure),
-        })
-    codes = [c for c in contours["territoires"] if c in par_dep.index]
-    if codes:
-        par_com = requetes.ajouter_mesures(requetes.par_commune(f, tuple(codes)).copy())
-        for code in codes:
-            communes = par_com[par_com["dep"] == code].set_index("com")
-            connues = {c["properties"]["code"] for c in contours["territoires"][code]["communes"]}
-            hors_carte = int(communes.loc[~communes.index.isin(connues), "accidents"].sum())
-            territoires.append({
-                "code": code, "nom": contours["territoires"][code]["nom"], "maille": "commune",
-                "court": contours["territoires"][code]["nom"], "icone": contours["icones"][code],
-                "hors_carte": hors_carte,
-                "spec": graphiques.carte_communes_outre_mer(code, communes, colonne, titre_mesure,
-                                                            format_valeur=format_mesure),
-            })
+    if any(len(d) == 2 for d in deps):
+        territoires.append({"code": "metropole", "nom": "France métropolitaine", "court": "Métropole",
+                            "icone": contours["icones"]["metropole"], "cadre": None, "notes": []})
+    for code, t in contours["territoires"].items():
+        if code in deps:
+            territoires.append({"code": code, "nom": t["nom"], "court": t["court"], "icone": contours["icones"][code],
+                                "cadre": t.get("cadre"), "nom_cadre": t.get("nom_cadre"),
+                                "hors_cadre": t.get("hors_cadre"), "nom_zoom": t.get("nom_zoom", t.get("nom_cadre")),
+                                "hors_zoom": t.get("hors_zoom", t.get("hors_cadre")), "notes": []})
+    return territoires
+
+
+def choisir_territoire(request, territoires):
+    """Territoire affiché d'abord : celui de l'adresse (?territoire=…) s'il est disponible, sinon le premier"""
+    demande = request.GET.get("territoire")
+    codes = [t["code"] for t in territoires]
+    return demande if demande in codes else (codes[0] if codes else None)
+
+
+def pluriel(n, mot):
+    return f"{nombre(n)} {mot}{'s' if n > 1 else ''}"
+
+
+def cartes_territoires(f, par_dep, colonne, titre_mesure, format_mesure):
+    """Une carte choroplèthe par territoire présent dans la sélection : la métropole par département,
+    puis chaque territoire d'outre-mer par commune."""
+    territoires = territoires_presents(set(par_dep.index))
+    outre_mer = tuple(t["code"] for t in territoires if t["code"] != "metropole")
+    par_com = requetes.ajouter_mesures(requetes.par_commune(f, outre_mer).copy()) if outre_mer else None
+    for t in territoires:
+        if t["code"] == "metropole":
+            t["maille"] = "par département"
+            t["spec"] = graphiques.carte_departements(par_dep, colonne, titre_mesure, format_valeur=format_mesure)
+            continue
+        communes = par_com[par_com["dep"] == t["code"]].set_index("com")
+        tous = {c["properties"]["code"] for c in graphiques.contours_territoire(t["code"], None)}
+        visibles = {c["properties"]["code"] for c in graphiques.contours_territoire(t["code"], "zoom")}
+        hors_cadre = int(communes.loc[communes.index.isin(tous - visibles), "accidents"].sum())
+        inconnus = int(communes.loc[~communes.index.isin(tous), "accidents"].sum())
+        t["maille"] = (t["nom_zoom"] + ", " if t["nom_zoom"] else "") + "par commune"
+        if hors_cadre:
+            t["notes"].append(f"{pluriel(hors_cadre, 'accident')} dans les communes hors du cadre de la carte "
+                              f"({t['hors_zoom']}) : comptés dans les totaux.")
+        if inconnus:
+            raison = ("Saint-Barthélemy et Saint-Martin, rattachées à la Guadeloupe jusqu'en 2007, et anciens codes"
+                      if t["code"] == "971" else "anciens codes de commune")
+            t["notes"].append(f"{pluriel(inconnus, 'accident')} avec un code commune absent du fond de carte "
+                              f"({raison}) : comptés dans les totaux, pas sur la carte.")
+        t["spec"] = graphiques.carte_communes_outre_mer(t["code"], communes, colonne, titre_mesure,
+                                                        format_valeur=format_mesure)
     return territoires
 
 
@@ -332,21 +362,79 @@ def accidents(request):
     for variable in ("agg", "catr", "lum", "gravite"):
         liste = libeller(liste, variable, variable, opts)
 
-    pts = requetes.points(f, POINTS_MAX)
-    carte = None
-    if not pts.empty:
-        pts = libeller(pts, "gravite", "gravite", opts)
-        pts["lien"] = "/accidents/" + pts["num_acc"] + "/"
-        deps = set(f.deps) if f.deps else set(pts["dep"])
-        carte = graphiques.carte_points(pts, deps, ordre_libelles(opts, "gravite"))
-
+    territoires = cartes_points_territoires(f, opts)
     ctx.update(
-        total=total, geolocalises=geolocalises, nb_points=len(pts), points_max=POINTS_MAX,
+        territoires=territoires, territoire=choisir_territoire(request, territoires),
+        query_onglets=f"{f.query_string()}&tri={tri}",
+        total=total, geolocalises=geolocalises,
         accidents=liste.to_dict("records"), numero=numero, nb_pages=nb_pages,
         precedente=numero - 1 if numero > 1 else None, suivante=numero + 1 if numero < nb_pages else None,
-        graphiques={"carte": carte},
     )
     return render(request, "tableau/accidents.html", ctx)
+
+
+def cartes_points_territoires(f, opts):
+    """Une carte des accidents géolocalisés par territoire présent dans la sélection, sur fond des
+    départements (métropole) ou des communes (outre-mer). Les points (les POINTS_MAX plus graves de chaque
+    territoire) sont chargés par la carte elle-même depuis /api/points/, à l'ouverture de son onglet :
+    la page reste légère quel que soit le nombre de territoires."""
+    par_dep = requetes.geolocalises_par_dep(f)
+    territoires = territoires_presents(set(par_dep))
+    ordre = ordre_libelles(opts, "gravite")
+    for t in territoires:
+        code = t["code"]
+        cadre = tuple(t["cadre"]) if t["cadre"] else None
+        nb = requetes.compter_points(f, code, cadre)
+        url = f"{reverse('api_points', args=[code])}?{f.query_string()}"
+        if code == "metropole":
+            t["maille"] = "accidents géolocalisés"
+            fond = graphiques.contours_metropole({d for d in par_dep if len(d) == 2})
+            t["spec"] = graphiques.carte_points(url, fond, ordre, hauteur=560)
+        else:
+            t["maille"] = (t["nom_cadre"] + ", " if t["nom_cadre"] else "") + "accidents géolocalisés"
+            t["spec"] = graphiques.carte_points(url, graphiques.contours_territoire(code), ordre)
+            hors_cadre = par_dep.get(code, 0) - nb if cadre else 0
+            if hors_cadre:
+                t["notes"].append(f"{pluriel(hors_cadre, 'accident')} géolocalisé{'s' if hors_cadre > 1 else ''} "
+                                  f"hors du cadre de la carte ({t['hors_cadre']}) : dans la liste, pas sur la carte.")
+        if nb > POINTS_MAX:
+            t["notes"].insert(0, f"Les {nombre(POINTS_MAX)} accidents les plus graves sur {nombre(nb)} "
+                                 "(les plus récents d'abord) : choisir un département ou moins d'années pour "
+                                 "les voir tous.")
+    return territoires
+
+
+@require_GET
+@gere_erreurs_donnees
+def api_points(request, territoire):
+    """Points de la carte des accidents d'un territoire (JSON), pour la sélection de l'adresse"""
+    territoires = graphiques.contours_outre_mer()["territoires"]
+    if territoire != "metropole" and territoire not in territoires:
+        raise Http404("Territoire inconnu")
+    opts = requetes.options()
+    f = lire_filtres(request.GET, opts)
+    if not f.complet:
+        return JsonResponse([], safe=False)
+    cadre = territoires[territoire].get("cadre") if territoire != "metropole" else None
+    pts = requetes.points(f, POINTS_MAX, territoire, tuple(cadre) if cadre else None)
+    pts = libeller(pts, "gravite", "gravite", opts)
+    pts = pts.assign(date=pts["date"].astype(str), lien="/accidents/" + pts["num_acc"] + "/")
+    colonnes = ["lat", "lon", "gravite", "gravite_libelle", "date", "nb_tues", "nb_blesses_hosp",
+                "nb_blesses_legers", "nom_commune", "lien"]
+    return HttpResponse(pts[colonnes].to_json(orient="records", force_ascii=False),
+                        content_type="application/json; charset=utf-8")
+
+
+def fond_accident(acc):
+    """Fond de la carte d'un accident : son département (métropole) ou les communes voisines (outre-mer)"""
+    dep = acc["dep"]
+    if len(dep) == 2:
+        return graphiques.contours_metropole({dep})
+    if dep not in graphiques.contours_outre_mer()["territoires"]:
+        return []
+    point = shapely.geometry.Point(acc["lon"], acc["lat"])
+    communes = graphiques.contours_territoire(dep, None)
+    return [c for c in communes if shapely.geometry.shape(c["geometry"]).distance(point) < 0.15]
 
 
 def _libelles_ligne(ligne, variables, opts):
@@ -387,7 +475,7 @@ def accident(request, num_acc):
         pt = pd.DataFrame([{**{k: acc[k] for k in ("lat", "lon", "gravite", "date", "nb_tues", "nb_blesses_hosp",
                                                    "nb_blesses_legers", "nom_commune")},
                             "gravite_libelle": requetes.libelle(opts, "gravite", acc["gravite"]), "lien": ""}])
-        carte = graphiques.carte_points(pt, {acc["dep"]}, ordre_libelles(opts, "gravite"))
+        carte = graphiques.carte_points(pt, fond_accident(acc), ordre_libelles(opts, "gravite"), hauteur=360)
 
     ctx.update(
         page="accidents", acc=acc, conditions=conditions, route=route,

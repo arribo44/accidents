@@ -5,6 +5,7 @@ Couleurs et polices viennent du thème actif (configuration posée par graphique
 """
 
 import json
+import math
 from functools import lru_cache
 
 import altair as alt
@@ -175,7 +176,7 @@ def _choroplethe(contours, valeurs, champ, titre, format_valeur, libelle_zone, p
                      alt.Tooltip("properties.accidents:Q", title="Accidents", format=",.0f")]))
     if avec:
         couches.append(alt.Chart(alt.Data(values=avec)).mark_geoshape().encode(  # contours et dégradé : thème
-            color=alt.Color("properties.valeur:Q", title=titre),
+            color=alt.Color("properties.valeur:Q", title=titre, legend=alt.Legend(format=format_valeur)),
             tooltip=[alt.Tooltip("properties.nom:N", title=libelle_zone)]
             + [alt.Tooltip(f"properties.{c}:N", title=t) for c, t in infos.items()]
             + [alt.Tooltip("properties.valeur:Q", title=titre, format=format_valeur),
@@ -193,30 +194,69 @@ def carte_departements(par_dep, champ, titre, format_valeur=",.0f"):
                         infos={"region": "Région"})
 
 
+def contours_territoire(territoire, cadre="cadre"):
+    """Communes d'un territoire d'outre-mer (GeoJSON en longitude / latitude). cadre : « cadre » (carte des
+    accidents : îles de la Société, île de Wallis…), « zoom » (carte par commune du tableau de bord : Tahiti
+    et Moorea pour la Polynésie) ou None (toutes les communes)."""
+    communes = contours_outre_mer()["territoires"][territoire]["communes"]
+    return [c for c in communes if cadre is None or c["properties"][cadre]]
+
+
+def contours_metropole(deps=None):
+    """Départements métropolitains (tous, ou ceux de `deps`)"""
+    return [f for f in _contours_departements() if deps is None or f["properties"]["code"] in deps]
+
+
+def _hauteur(features, points=None, largeur=420, minimum=260, maximum=560):
+    """Hauteur d'une carte (projection de Mercator) selon les proportions de ce qu'elle montre"""
+    coords = [p for f in features for p in shapely.geometry.shape(f["geometry"]).envelope.exterior.coords]
+    if points is not None and len(points):
+        coords += list(zip(points["lon"], points["lat"], strict=True))
+    if not coords:
+        return maximum
+    xs, ys = [c[0] for c in coords], [c[1] for c in coords]
+    largeur_deg = max(max(xs) - min(xs), 1e-3) * math.cos(math.radians((max(ys) + min(ys)) / 2))
+    return int(min(maximum, max(minimum, largeur * (max(ys) - min(ys)) / largeur_deg)))
+
+
+@lru_cache(maxsize=16)
+def _contours_zoom(territoire):
+    """Communes du cadre « zoom », découpées à ce cadre quand il existe (îlots lointains écartés)"""
+    zoom = contours_outre_mer()["territoires"][territoire].get("zoom")
+    contours = contours_territoire(territoire, "zoom")
+    if not zoom:
+        return contours
+    decoupes = []
+    for c in contours:
+        geometrie = shapely.clip_by_rect(shapely.geometry.shape(c["geometry"]), *zoom)
+        if not geometrie.is_empty:
+            decoupes.append({**c, "geometry": shapely.geometry.mapping(geometrie)})
+    return decoupes
+
+
 def carte_communes_outre_mer(territoire, par_com, champ, titre, format_valeur=",.0f"):
     """Carte choroplèthe des communes d'un territoire d'outre-mer : par_com est indexé par code
-    commune (colonnes accidents, tues et `champ`). Les contours sont déjà projetés."""
-    contours = contours_outre_mer()["territoires"][territoire]["communes"]
-    points = [p for f in contours for poly in f["geometry"]["coordinates"] for anneau in poly for p in anneau]
-    xs, ys = [p[0] for p in points], [p[1] for p in points]
-    rapport = (max(ys) - min(ys)) / (max(xs) - min(xs))
-    # Hauteur selon les proportions du territoire (largeur utile d'environ 420 px)
-    hauteur = int(min(520, max(260, 420 * rapport)))
-    # Projection identité : coordonnées écran (axe y vers le bas), ajustées à la taille du graphique
+    commune (colonnes accidents, tues et `champ`)."""
+    contours = _contours_zoom(territoire)
     return _choroplethe(contours, par_com, champ, titre, format_valeur, "Commune",
-                        {"type": "identity"}, hauteur)
+                        {"type": "mercator"}, _hauteur(contours, maximum=460))
 
 
-def carte_points(df, deps, ordre_gravite):
-    """Accidents géolocalisés (df : lat, lon, gravite_libelle, …) sur fond des départements choisis"""
+def carte_points(df, contours, ordre_gravite, hauteur=None):
+    """Accidents géolocalisés sur un fond de carte (features GeoJSON : départements ou communes).
+    df : DataFrame (lat, lon, gravite, gravite_libelle, date, nb_*, nom_commune, lien) ou adresse d'un
+    JSON de mêmes colonnes, chargé par le navigateur au moment d'afficher la carte."""
     couches = []
-    contours = [f for f in _contours_departements() if f["properties"]["code"] in deps]
     if contours:
         # Contour explicite : le thème trace les contours dans la couleur du fond
         couches.append(alt.Chart(alt.Data(values=contours)).mark_geoshape(
             fill="#8a8f98", fillOpacity=0.08, stroke="#8a8f98", strokeWidth=1.2))
-    df = df.assign(date=df["date"].astype(str))
-    couches.append(alt.Chart(df).mark_circle(size=22, opacity=0.75).encode(
+    if isinstance(df, str):
+        donnees = alt.UrlData(url=df, format=alt.DataFormat(type="json"))
+        df = None
+    else:
+        df = donnees = df.assign(date=df["date"].astype(str))
+    couches.append(alt.Chart(donnees).mark_circle(size=22, opacity=0.75).encode(
         longitude="lon:Q", latitude="lat:Q",
         color=alt.Color("gravite_libelle:N", title="Gravité",
                         scale=alt.Scale(domain=ordre_gravite[:3], range=COULEURS_GRAVITE),
@@ -228,4 +268,5 @@ def carte_points(df, deps, ordre_gravite):
                  alt.Tooltip("nb_tues:Q", title="Tués"), alt.Tooltip("nb_blesses_hosp:Q", title="Blessés hospitalisés"),
                  alt.Tooltip("nb_blesses_legers:Q", title="Blessés légers")],
     ))
-    return _spec(alt.layer(*couches).project(type="mercator").properties(height=560))
+    hauteur = hauteur or _hauteur(contours, df, largeur=760, maximum=640)
+    return _spec(alt.layer(*couches).project(type="mercator").properties(height=hauteur))

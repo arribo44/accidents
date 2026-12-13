@@ -10,11 +10,10 @@
 <p class="chapo">{{ total|nombre }} accidents dans la sélection, dont {{ geolocalises|nombre }} géolocalisés.</p>
 
 <section class="panneau">
-  <h2>Carte</h2>
-  {% if graphiques.carte %}
-  <p class="aide">{% if nb_points < geolocalises %}Les {{ nb_points|nombre }} accidents les plus graves de la sélection (les plus récents d'abord) : choisir un département ou moins d'années pour les voir tous.{% else %}Tous les accidents géolocalisés de la sélection.{% endif %}
-  Un clic sur un point ouvre la fiche de l'accident. Avant 2015, peu d'accidents sont géolocalisés.</p>
-  {% include "_graphique.html" with id="carte" spec=graphiques.carte alt="Carte des accidents de la sélection" %}
+  <h2 id="titre-cartes">Carte</h2>
+  {% if territoires %}
+  <p class="aide">Un clic sur un point ouvre la fiche de l'accident. Avant 2015, peu d'accidents sont géolocalisés ; en Polynésie française, en Nouvelle-Calédonie et à Wallis-et-Futuna, les données commencent en 2019.</p>
+  {% include "tableau/_onglets_territoires.html" with query=query_onglets titre_id="titre-cartes" %}
   {% else %}
   <p class="aide">Aucun accident géolocalisé dans la sélection.</p>
   {% endif %}

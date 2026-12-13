@@ -1,0 +1,21 @@
+{% comment %}
+Cartes par territoire : une icône (onglet) par territoire, un panneau par carte.
+Paramètres : territoires (code, nom, court, icone, maille, spec, notes), territoire (onglet actif),
+query (paramètres de l'adresse des liens de repli sans JavaScript), titre_id (titre de la section).
+{% endcomment %}
+{% if territoires %}
+<input type="hidden" name="territoire" value="{{ territoire }}" form="filtres" id="territoire-choisi">
+<div class="onglets-territoires" role="tablist" aria-labelledby="{{ titre_id }}" data-onglets="territoire-choisi">
+  {% for t in territoires %}<a role="tab" id="onglet-{{ t.code }}" aria-controls="panneau-{{ t.code }}" data-valeur="{{ t.code }}"
+     href="?{{ query }}&amp;territoire={{ t.code }}#{{ titre_id }}"
+     aria-selected="{% if t.code == territoire %}true{% else %}false{% endif %}" tabindex="{% if t.code == territoire %}0{% else %}-1{% endif %}"
+     title="{{ t.nom }}"><svg viewBox="0 0 100 100" aria-hidden="true" focusable="false"><path d="{{ t.icone }}"/></svg><span>{{ t.court }}</span></a>{% endfor %}
+</div>
+{% for t in territoires %}
+<div class="panneau-territoire" role="tabpanel" id="panneau-{{ t.code }}" aria-labelledby="onglet-{{ t.code }}"{% if t.code != territoire %} hidden{% endif %}>
+  <h4>{{ t.nom }} <span class="maille">{{ t.maille }}</span></h4>
+  {% for note in t.notes %}<p class="aide">{{ note }}</p>{% endfor %}
+  {% with gid="carte-"|add:t.code alt="Carte : "|add:t.nom|add:", "|add:t.maille %}{% include "_graphique.html" with id=gid spec=t.spec alt=alt %}{% endwith %}
+</div>
+{% endfor %}
+{% endif %}

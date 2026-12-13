@@ -14,4 +14,5 @@ urlpatterns = [
     re_path(r"^telechargements/selection/(?P<table>[a-z]+)\.csv$", views.export_csv, name="export_csv"),
     path("theme/", views.choisir_theme, name="choisir_theme"),
     path("api/fraicheur", views.api_fraicheur, name="api_fraicheur"),
+    re_path(r"^api/points/(?P<territoire>metropole|9[78][0-9])\.json$", views.api_points, name="api_points"),
 ]
