@@ -14,7 +14,7 @@ Variables d'environnement :
     ACCIDENTS_EXPORTS=chemin    fichiers complets proposés au téléchargement (défaut : DATAS/EXPORTS)
     ACCIDENTS_VERIFIER_DATAGOUV=0   désactive la vérification de fraîcheur auprès de data.gouv.fr
     ACCIDENTS_EXPLORATEUR=0     désactive l'explorateur de tables
-    ACCIDENTS_THEME=code        thème par défaut (clair, bitume, signalisation, institutionnel)
+    ACCIDENTS_THEME=code        thème par défaut : bitume (Route de nuit), clair, signalisation, institutionnel
 """
 
 import os
@@ -137,14 +137,14 @@ CSRF_COOKIE_HTTPONLY = True     # le jeton est lu dans la page, pas dans le cook
 CSRF_COOKIE_SAMESITE = "Strict"
 CSRF_FAILURE_VIEW = "tableau.views.echec_csrf"
 
-# Thèmes visuels (static/css/themes.css) : liste fermée, le premier est le thème par défaut
+# Thèmes visuels (static/css/themes.css) : liste fermée ; « Route de nuit » par défaut
 THEMES = [
     ("clair", "Clair"),
     ("bitume", "Route de nuit"),
     ("signalisation", "Panneau de chantier"),
     ("institutionnel", "Bleu institutionnel"),
 ]
-THEME_PAR_DEFAUT = os.environ.get("ACCIDENTS_THEME", THEMES[0][0])
+THEME_PAR_DEFAUT = os.environ.get("ACCIDENTS_THEME", "bitume")
 THEME_COOKIE = "theme"
 
 if env_bool("DJANGO_HTTPS"):

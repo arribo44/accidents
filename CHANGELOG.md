@@ -2,6 +2,16 @@
 
 Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/) ; versionnage sémantique.
 
+## [1.0.1] – 2026-12-13
+
+### Modifié
+- Thème par défaut : « Route de nuit » (au lieu de « Clair ») ; toujours modifiable avec `ACCIDENTS_THEME`,
+  et le choix du visiteur reste mémorisé dans un cookie.
+
+### Documentation
+- Page Téléchargements et README : précision sur l'origine des données. Les sources sont uniquement les
+  84 fichiers CSV officiels ; les fichiers Parquet et CSV compressés proposés sont produits par le site.
+
 ## [1.0.0] – 2026-12-13
 
 Première release.

@@ -127,6 +127,10 @@ class SecuriteTests(SimpleTestCase):
         self.assertIn("default-src 'none'", reponse["Content-Security-Policy"])
         self.assertEqual(reponse["X-Frame-Options"], "DENY")
 
+    def test_theme_par_defaut_route_de_nuit(self):
+        self.client.cookies.clear()
+        self.assertContains(self.client.get("/telechargements/"), 'data-theme="bitume"')
+
     def test_theme_sans_redirection_ouverte(self):
         reponse = self.client.get("/theme/?t=bitume&suivant=//exemple.com/")
         self.assertEqual(reponse["Location"], "/")

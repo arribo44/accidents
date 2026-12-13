@@ -1,6 +1,6 @@
 # Tableau de bord des accidents de la route en France
 
-Version **1.0.0** · voir [CHANGELOG.md](CHANGELOG.md).
+Version **1.0.1** · voir [CHANGELOG.md](CHANGELOG.md).
 
 Application **Django** qui interroge une base **DuckDB** (lecture seule) construite à partir des
 [bases de données annuelles des accidents corporels de la circulation routière](https://www.data.gouv.fr/datasets/53698f4ca3a729239d2036df/)
@@ -31,12 +31,21 @@ python3 -m venv .venv
 | `/explorateur/` | Explorateur de toutes les tables et vues de la base |
 
 Les filtres (années, régions, départements, milieu, type de route, luminosité, météo, gravité) sont dans
-l'adresse : une vue se partage par simple lien. Quatre thèmes : Clair, Route de nuit, Panneau de chantier,
-Bleu institutionnel. Les pages d'erreur 404 (« Route sans issue »), 500 (« Panne ») et 503 (« Travaux en
+l'adresse : une vue se partage par simple lien. Quatre thèmes : Route de nuit (par défaut, modifiable avec
+`ACCIDENTS_THEME`), Clair, Panneau de chantier, Bleu institutionnel ; le choix du visiteur est mémorisé dans un cookie. Les pages d'erreur 404 (« Route sans issue »), 500 (« Panne ») et 503 (« Travaux en
 cours » ou « Embouteillage » si le calcul est trop long) sont illustrées sur le thème de la route ;
 en développement, elles s'affichent sur `/_erreurs/404/`, `/_erreurs/500/`, `/_erreurs/503/?cause=delai`.
 
 ## Données
+
+**Sources : uniquement les fichiers CSV officiels** (4 par année : caractéristiques, lieux, véhicules,
+usagers, soit 84 fichiers pour 2005-2025) ; data.gouv.fr ne publie pas ce jeu en Parquet. Les fichiers
+Parquet et CSV gzip proposés en téléchargement sont **produits par ce site** à partir de ces CSV :
+
+```
+data.gouv.fr (84 CSV) ──telecharger.py──> DATAS/BRUT/ ──create_duckdb.py──> DATAS/DUCKDB/accidents.duckdb  (base du site)
+                                                                       └──> DATAS/EXPORTS/*.parquet, *.csv.gz (téléchargements)
+```
 
 - `DATAS/telecharger.py` lit le jeu sur l'API data.gouv.fr, retient pour chaque année les quatre fichiers
   (caractéristiques, lieux, véhicules, usagers), n'accepte que `https://static.data.gouv.fr`, vérifie le SHA-1
@@ -50,7 +59,8 @@ en développement, elles s'affichent sur `/_erreurs/404/`, `/_erreurs/500/`, `/_
     accident (le premier est repris dans `accidents`).
 - Tables : `accidents`, `lieux`, `vehicules`, `usagers`, `departements`, `communes`, `nomenclatures`
   (libellés, `DATAS/nomenclatures.py`), `modes`, `fichiers_sources`, `metadonnees` ; vues avec libellés
-  `accidents_libelles`, `usagers_libelles`, `vehicules_libelles`. Exports complets dans `DATAS/EXPORTS/`.
+  `accidents_libelles`, `usagers_libelles`, `vehicules_libelles`. Fichiers complets produits dans `DATAS/EXPORTS/`
+  (Parquet et CSV gzip, avec codes et libellés).
 
 À savoir : avant 2015, peu d'accidents sont géolocalisés (aucun en 2009) ; l'indicateur « blessé
 hospitalisé » n'est plus labellisé depuis 2018 ; le recueil a changé en 2019 (catégories de véhicules,

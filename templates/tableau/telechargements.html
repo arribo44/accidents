@@ -9,6 +9,11 @@ publiées par l'Observatoire national interministériel de la sécurité routiè
 Trois façons de récupérer les données : les fichiers harmonisés de ce site, un export de votre sélection,
 ou les fichiers officiels d'origine, année par année.</p>
 
+<p class="encadre info"><strong>Quels fichiers sont à la source ?</strong> Uniquement les <strong>fichiers CSV officiels</strong>
+publiés par l'ONISR (4 par année : caractéristiques, lieux, véhicules, usagers{% if meta.nb_fichiers %}, soit {{ meta.nb_fichiers }} fichiers{% endif %}) ;
+data.gouv.fr ne publie pas ce jeu en Parquet. Les fichiers <strong>Parquet</strong> et <strong>CSV compressés</strong> de la
+rubrique 1 sont produits <em>par ce site</em> à partir de ces CSV, après harmonisation : ce sont des résultats, pas des sources.</p>
+
 {% if liste_ancienne %}<p class="encadre alerte" role="status">data.gouv.fr est momentanément injoignable : la liste des fichiers officiels est la dernière connue{% if jeu.verifie_le %} (vérifiée le {{ jeu.verifie_le }}){% endif %}.</p>{% endif %}
 
 <nav class="sommaire" aria-label="Sur cette page">
@@ -25,7 +30,7 @@ ou les fichiers officiels d'origine, année par année.</p>
 
 <section class="panneau" aria-labelledby="titre-complets">
   <h2 id="titre-complets">1. Fichiers harmonisés, toutes années ({{ meta.annee_min }}-{{ meta.annee_max }})</h2>
-  <p>Les {{ meta.nb_fichiers }} fichiers officiels réunis en une table par rubrique, dans un format unique pour toutes les années :
+  <p>Fichiers <strong>produits par ce site</strong> à partir des {{ meta.nb_fichiers }} fichiers CSV officiels, réunis en une table par rubrique, dans un format unique pour toutes les années :
   codes département et commune harmonisés, coordonnées en degrés décimaux, heure et date reconstituées, codes « non renseigné »
   vides, et pour chaque code son libellé. Fichiers servis par ce site, construits le {{ meta.date_construction|date_fr }}.</p>
   <div class="defilement">
