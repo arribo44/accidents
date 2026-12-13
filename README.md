@@ -1,6 +1,6 @@
 # Tableau de bord des accidents de la route en France
 
-Version **1.0.1** · voir [CHANGELOG.md](CHANGELOG.md).
+Version **1.0.2** · voir [CHANGELOG.md](CHANGELOG.md).
 
 Application **Django** qui interroge une base **DuckDB** (lecture seule) construite à partir des
 [bases de données annuelles des accidents corporels de la circulation routière](https://www.data.gouv.fr/datasets/53698f4ca3a729239d2036df/)

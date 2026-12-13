@@ -2,6 +2,13 @@
 
 Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/) ; versionnage sémantique.
 
+## [1.0.2] – 2026-12-13
+
+### Retiré
+- Page Téléchargements : plus de mention des fichiers du jeu non utilisés par le site (listes de véhicules
+  immatriculés, bases agrégées 2005-2011) ni de leurs notices, car ils ne sont pas exploitables en l'état
+  (identifiants sans lien direct avec le numéro d'accident, doublons des bases annuelles).
+
 ## [1.0.1] – 2026-12-13
 
 ### Modifié

@@ -403,9 +403,8 @@ def fichiers_complets(meta):
 
 
 def tableau_officiel(jeu, etats):
-    """Une ligne par année : les quatre fichiers BAAC et la liste des véhicules immatriculés"""
+    """Une ligne par année : les quatre fichiers BAAC utilisés par le site"""
     annuels = datagouv.fichiers_annuels(jeu)
-    immatricules = {r.annee_immatricules: r for r in jeu["ressources"] if r.annee_immatricules}
     lignes = []
     for annee in sorted({a for a, _ in annuels}, reverse=True):
         cellules = []
@@ -413,7 +412,7 @@ def tableau_officiel(jeu, etats):
             r = annuels.get((annee, rubrique))
             cellules.append({"r": r, "rubrique": datagouv.LIBELLES_RUBRIQUES[rubrique],
                              "etat": etats.get((annee, rubrique))})
-        lignes.append({"annee": annee, "cellules": cellules, "immatricules": immatricules.get(annee)})
+        lignes.append({"annee": annee, "cellules": cellules})
     return lignes
 
 
@@ -440,11 +439,9 @@ def telechargements(request):
     if jeu:
         etats = fraicheur.etat_fichiers(jeu) if meta else {}
         ctx["officiels"] = tableau_officiel(jeu, etats)
-        annuels = {r.id for r in datagouv.fichiers_annuels(jeu).values()}
-        ctx["documents"] = sorted((r for r in jeu["ressources"] if r.format == "pdf"),
+        # Seules les notices des bases annuelles utilisées par le site sont proposées
+        ctx["documents"] = sorted((r for r in jeu["ressources"] if r.format == "pdf" and r.documente_bases_annuelles),
                                   key=lambda r: (r.type != "documentation" and r.type != "update", r.titre))
-        ctx["autres"] = [r for r in jeu["ressources"]
-                         if r.format != "pdf" and r.id not in annuels and not r.annee_immatricules]
     return render(request, "tableau/telechargements.html", ctx)
 
 

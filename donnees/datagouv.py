@@ -21,6 +21,8 @@ from django.conf import settings
 from django.core.cache import cache
 from django.utils import timezone
 
+from .texte import normaliser
+
 logger = logging.getLogger(__name__)
 
 HOTES_AUTORISES = {"static.data.gouv.fr", "www.data.gouv.fr", "data.gouv.fr"}
@@ -42,7 +44,6 @@ FREQUENCES = {"annual": "annuelle", "semiannual": "semestrielle", "quarterly": "
 # « Caract_2025.csv », « Usagers_2024.csv »…
 MOTIF_TITRE = re.compile(r"^(?P<rubrique>caract\w*|carcteristiques|lieux|vehicules|usagers)[-_](?P<annee>20\d\d)\.csv$",
                          re.IGNORECASE)
-MOTIF_IMMATRICULES = re.compile(r"^vehicules-immatricul\w*-baac-(?P<annee>20\d\d)\.csv$", re.IGNORECASE)
 
 
 class DataGouvIndisponible(Exception):
@@ -85,9 +86,11 @@ class Ressource:
         return int(m["annee"]), rubrique
 
     @property
-    def annee_immatricules(self):
-        m = MOTIF_IMMATRICULES.match(self.titre)
-        return int(m["annee"]) if m else None
+    def documente_bases_annuelles(self):
+        """Notice des bases annuelles (et non des listes de véhicules immatriculés ou des bases agrégées,
+        que le site n'utilise pas)"""
+        titre = normaliser(self.titre)
+        return "immatricul" not in titre and "agreg" not in titre
 
 
 def _ressource(brute):

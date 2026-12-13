@@ -90,7 +90,7 @@ rubrique 1 sont produits <em>par ce site</em> à partir de ces CSV, après harmo
   (séparateur, encodage, codes) ; les fichiers harmonisés ci-dessus en tiennent compte.</p>
   <div class="defilement">
   <table class="tableau-officiels">
-    <thead><tr><th scope="col">Année</th>{% for r in officiels.0.cellules %}<th scope="col">{{ r.rubrique }}</th>{% endfor %}<th scope="col">Véhicules immatriculés</th></tr></thead>
+    <thead><tr><th scope="col">Année</th>{% for r in officiels.0.cellules %}<th scope="col">{{ r.rubrique }}</th>{% endfor %}</tr></thead>
     <tbody>
     {% for ligne in officiels %}<tr>
       <th scope="row">{{ ligne.annee }}</th>
@@ -98,19 +98,10 @@ rubrique 1 sont produits <em>par ce site</em> à partir de ces CSV, après harmo
         <span class="aide">{{ c.r.maj|date_fr }}{% if c.etat == "a_jour" %} · <span class="pastille a_jour" title="Fichier identique à celui utilisé par le site">utilisé</span>{% elif c.etat == "modifie" %} · <span class="pastille nouvelle_version" title="Fichier modifié depuis la construction de la base">modifié</span>{% elif c.etat == "nouveau" %} · <span class="pastille nouvelle_version" title="Fichier pas encore intégré au site">nouveau</span>{% endif %}</span>
         {% if c.r.sha1 %}<details><summary>SHA-1</summary><code class="empreinte">{{ c.r.sha1 }}</code></details>{% endif %}
         {% else %}<span class="aide">–</span>{% endif %}</td>{% endfor %}
-      <td>{% if ligne.immatricules and ligne.immatricules.url %}<a href="{{ ligne.immatricules.url }}" target="_blank" rel="noopener noreferrer" aria-label="Télécharger {{ ligne.immatricules.titre }}, nouvel onglet">CSV · {{ ligne.immatricules.taille|taille }}</a>{% else %}<span class="aide">–</span>{% endif %}</td>
     </tr>{% endfor %}
     </tbody>
   </table>
   </div>
-  <p class="aide">Véhicules immatriculés : liste complémentaire publiée depuis 2009, non utilisée par ce site.</p>
-  {% if autres %}
-  <h3>Autres fichiers du jeu de données</h3>
-  <ul class="liste-documents">
-    {% for r in autres %}<li>{% if r.url %}<a href="{{ r.url }}" target="_blank" rel="noopener noreferrer">{{ r.titre }}<span class="visuellement-cache"> (nouvel onglet)</span></a>{% else %}{{ r.titre }}{% endif %}
-      <span class="aide">{{ r.format|upper }} · {{ r.taille|taille }} · {{ r.maj|date_fr }} · non utilisé par ce site</span></li>{% endfor %}
-  </ul>
-  {% endif %}
   <details class="aide-verification">
     <summary>Vérifier l'intégrité d'un fichier téléchargé</summary>
     <p>Calculez son empreinte et comparez-la à celle publiée (bouton « SHA-1 ») :</p>

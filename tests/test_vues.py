@@ -89,6 +89,17 @@ class TelechargementsTests(SimpleTestCase):
         self.assertIn("attachment", reponse["Content-Disposition"])
         self.assertIn("baac_nomenclatures_2005-2025.csv.gz", reponse["Content-Disposition"])
 
+    def test_pas_de_fichiers_inutilises(self):
+        from donnees.datagouv import Ressource
+        def pdf(titre):
+            return Ressource("x", titre, "pdf", "documentation", 1, "", "", None, None)
+        self.assertTrue(pdf("description-des-bases-de-donnees-annuelles.pdf").documente_bases_annuelles)
+        self.assertFalse(pdf("description-de-la-liste-des-vehicules-immatricules.pdf").documente_bases_annuelles)
+        self.assertFalse(pdf("Description de la base de données agrégée 2006-2011").documente_bases_annuelles)
+        reponse = self.client.get("/telechargements/")
+        self.assertNotContains(reponse, "immatricul")
+        self.assertNotContains(reponse, "agrégée")
+
     def test_fichier_complet_liste_fermee(self):
         for url in ["/telechargements/fichiers/secret.parquet", "/telechargements/fichiers/accidents.duckdb",
                     "/telechargements/fichiers/..%2Faccidents.parquet"]:
