@@ -258,7 +258,9 @@ def carte_points(df, contours, ordre_gravite, hauteur=None):
         df = donnees = df.assign(date=df["date"].astype(str))
     # Pas d'encodage href : le lien (champ « lien ») est suivi par graphiques.js, sauf à la fin d'un
     # glisser-déplacer de la carte (zoom).
-    couches.append(alt.Chart(donnees).mark_circle(size=22, opacity=0.75, cursor="pointer").encode(
+    # Liseré clair : points lisibles sur le fond de carte (rues, bâtiments) comme sur un fond uni
+    couches.append(alt.Chart(donnees).mark_circle(size=22, opacity=0.8, cursor="pointer", stroke="#ffffff",
+                                                  strokeWidth=0.6).encode(
         longitude="lon:Q", latitude="lat:Q",
         color=alt.Color("gravite_libelle:N", title="Gravité",
                         scale=alt.Scale(domain=ordre_gravite[:3], range=COULEURS_GRAVITE),
@@ -275,6 +277,10 @@ def carte_points(df, contours, ordre_gravite, hauteur=None):
     if emprise:
         # Lu par graphiques.js : carte zoomable (molette, glisser, double-clic, boutons) cadrée sur l'emprise
         spec["usermeta"] = {"zoom": {"emprise": emprise}}
+        if settings.TUILES_URL:
+            # Fond de carte en tuiles (rues, villes), relayé par /tuiles/ : dessiné par graphiques.js
+            spec["usermeta"]["zoom"]["fond"] = {"zoom_max": settings.TUILES_ZOOM_MAX,
+                                                "attribution": settings.TUILES_ATTRIBUTION}
     return spec
 
 

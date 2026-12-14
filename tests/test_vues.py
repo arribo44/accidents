@@ -138,6 +138,51 @@ class CartePointsTests(CartesTests):
         self.assertEqual(len(spec["layer"]), 2)  # communes voisines et point
 
 
+class TuilesTests(SimpleTestCase):
+    """Fond de carte : tuiles relayées par /tuiles/, limitées aux territoires, gardées en cache"""
+
+    def setUp(self):
+        import tempfile
+        from pathlib import Path
+        from unittest import mock
+        cache.clear()
+        dossier = tempfile.TemporaryDirectory()
+        self.addCleanup(dossier.cleanup)
+        reglages = override_settings(TUILES_DIR=Path(dossier.name))
+        reglages.enable()
+        self.addCleanup(reglages.disable)
+        correctif = mock.patch("donnees.tuiles._telecharger", return_value=b"\x89PNG tuile")
+        self.telecharger = correctif.start()
+        self.addCleanup(correctif.stop)
+
+    def test_tuile_relayee_puis_en_cache(self):
+        for _ in range(2):
+            reponse = self.client.get("/tuiles/12/2105/1461.png")  # Lyon
+            self.assertEqual(reponse.status_code, 200)
+            self.assertEqual(reponse["Content-Type"], "image/png")
+            self.assertEqual(reponse.content, b"\x89PNG tuile")
+        self.assertEqual(self.telecharger.call_count, 1)
+        self.assertEqual(self.client.get("/tuiles/10/86/562.png").status_code, 200)  # Tahiti
+
+    def test_tuiles_hors_territoires_refusees(self):
+        for url in ["/tuiles/12/0/0.png", "/tuiles/2/9/9.png", "/tuiles/19/266000/180000.png", "/tuiles/x/1/1.png"]:
+            with self.subTest(url=url):
+                self.assertEqual(self.client.get(url).status_code, 404)
+        self.telecharger.assert_not_called()
+
+    def test_serveur_injoignable(self):
+        from donnees.tuiles import TuileIndisponible
+        self.telecharger.side_effect = TuileIndisponible("injoignable")
+        self.assertEqual(self.client.get("/tuiles/12/2105/1461.png").status_code, 502)
+
+    def test_fond_annonce_aux_cartes(self):
+        spec = CartesTests.specs(self.client.get("/accidents/?f=1&annee=2025&dep=69"))["metropole"]
+        self.assertIn("OpenStreetMap", spec["usermeta"]["zoom"]["fond"]["attribution"])
+        with override_settings(TUILES_URL=""):
+            spec = CartesTests.specs(self.client.get("/accidents/?f=1&annee=2025&dep=69"))["metropole"]
+            self.assertNotIn("fond", spec["usermeta"]["zoom"])
+
+
 class VersionTests(SimpleTestCase):
     def test_version_en_pied_de_page(self):
         import tomllib

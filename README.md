@@ -1,6 +1,6 @@
 # Tableau de bord des accidents de la route en France
 
-Version **1.3.0** · voir [CHANGELOG.md](CHANGELOG.md).
+Version **1.4.0** · voir [CHANGELOG.md](CHANGELOG.md).
 
 Application **Django** qui interroge une base **DuckDB** (lecture seule) construite à partir des
 [bases de données annuelles des accidents corporels de la circulation routière](https://www.data.gouv.fr/datasets/53698f4ca3a729239d2036df/)
@@ -69,6 +69,10 @@ data.gouv.fr (84 CSV) ──telecharger.py──> DATAS/BRUT/ ──create_duckd
   [ODbL](https://opendatacommons.org/licenses/odbl/)). Cartes cadrées : Polynésie française sur les îles de
   la Société (tableau de bord : Tahiti et Moorea), Wallis-et-Futuna sur l'île de Wallis ; les accidents hors
   du cadre sont signalés sous la carte. Les données de ces collectivités du Pacifique commencent en 2019.
+- Fond de carte des accidents (rues, villes) : tuiles [OpenStreetMap](https://www.openstreetmap.org/copyright)
+  (© les contributeurs d'OpenStreetMap, licence ODbL) relayées par le serveur (`/tuiles/z/x/y.png`) et gardées
+  dans `DATAS/TUILES/` (30 jours). Seules les tuiles qui recouvrent un territoire des données sont servies.
+  `ACCIDENTS_TUILES_URL=` (vide) retire le fond.
 
 À savoir : avant 2015, peu d'accidents sont géolocalisés (aucun en 2009) ; l'indicateur « blessé
 hospitalisé » n'est plus labellisé depuis 2018 ; le recueil a changé en 2019 (catégories de véhicules,
@@ -77,14 +81,15 @@ hospitalisé » n'est plus labellisé depuis 2018 ; le recueil a changé en 2019
 ## Sécurité
 
 Mêmes protections que l'application de référence : écoute sur `127.0.0.1`, `ALLOWED_HOSTS`, CSP stricte
-sans script en ligne ni CDN, DuckDB en lecture seule sans accès externe, requêtes paramétrées, filtres
+sans script en ligne ni CDN ni ressource externe (les tuiles du fond de carte passent par le serveur :
+le navigateur ne contacte aucun site tiers), DuckDB en lecture seule sans accès externe, requêtes paramétrées, filtres
 validés contre la base, export en flux borné et neutralisé (injection CSV), limites de débit, fichiers
 téléchargeables pris dans une liste fermée, secret dans `.secret_key` (600).
 
 ## Développement
 
 ```bash
-.venv/bin/python manage.py test tests     # 19 tests
+.venv/bin/python manage.py test tests     # 39 tests
 .venv/bin/ruff check .
 ```
 

@@ -16,7 +16,7 @@ from django.urls import reverse
 from django.utils.http import url_has_allowed_host_and_scheme
 from django.views.decorators.http import require_GET
 
-from donnees import datagouv, fraicheur, graphiques, requetes
+from donnees import datagouv, fraicheur, graphiques, requetes, tuiles
 from donnees.base import BaseIntrouvable, DelaiDepasse
 from donnees.filtres import CRITERES, MESURE_DEFAUT, MESURES, lire_filtres, resume
 
@@ -423,6 +423,21 @@ def api_points(request, territoire):
                 "nb_blesses_legers", "nom_commune", "lien"]
     return HttpResponse(pts[colonnes].to_json(orient="records", force_ascii=False),
                         content_type="application/json; charset=utf-8")
+
+
+@require_GET
+def tuile(request, z, x, y):
+    """Tuile du fond de carte, relayée depuis le serveur de tuiles et gardée en cache (donnees/tuiles.py)"""
+    z, x, y = int(z), int(x), int(y)
+    if not tuiles.actif() or not tuiles.autorisee(z, x, y):
+        raise Http404("Tuile hors des territoires")
+    try:
+        contenu = tuiles.tuile(z, x, y)
+    except tuiles.TuileIndisponible:
+        return HttpResponse(status=502)
+    reponse = HttpResponse(contenu, content_type="image/png")
+    reponse["Cache-Control"] = "public, max-age=604800"
+    return reponse
 
 
 def fond_accident(acc):

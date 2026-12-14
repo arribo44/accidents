@@ -2,6 +2,15 @@
 
 Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/) ; versionnage sémantique.
 
+## [1.4.0] – 2026-12-14
+
+### Ajouté
+- Fond de carte OpenStreetMap (rues, villes, routes) sous la carte des accidents (page « Carte et liste » et
+  fiche d'un accident), jusqu'au niveau de la rue en zoomant. Les tuiles sont relayées et mises en cache par
+  le serveur : la CSP reste fermée aux ressources externes. Points cerclés de blanc, lisibles sur le fond.
+- Tableau de bord : boutons « Tout désélectionner » sous les listes des régions et des départements,
+  « Tout décocher » dans chaque critère coché.
+
 ## [1.3.0] – 2026-12-13
 
 ### Ajouté

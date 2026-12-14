@@ -27,6 +27,15 @@
         envoyer(300);
       });
     });
+    // Boutons « Tout désélectionner » des listes (régions, départements)
+    document.querySelectorAll('[data-vider]').forEach(function (bouton) {
+      bouton.addEventListener('click', function () {
+        const liste = formulaire.querySelector('select[name="' + bouton.dataset.vider + '"]');
+        if (!liste) return;
+        Array.from(liste.options).forEach(function (o) { o.selected = false; });
+        envoyer(300);
+      });
+    });
   }
 
   // Onglets des cartes (métropole, outre-mer) : chaque onglet est aussi un lien

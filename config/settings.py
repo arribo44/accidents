@@ -14,6 +14,8 @@ Variables d'environnement :
     ACCIDENTS_EXPORTS=chemin    fichiers complets proposés au téléchargement (défaut : DATAS/EXPORTS)
     ACCIDENTS_VERIFIER_DATAGOUV=0   désactive la vérification de fraîcheur auprès de data.gouv.fr
     ACCIDENTS_EXPLORATEUR=0     désactive l'explorateur de tables
+    ACCIDENTS_TUILES_URL=modèle serveur du fond de carte (défaut : OpenStreetMap ; vide : pas de fond)
+    ACCIDENTS_TUILES=chemin     cache disque des tuiles du fond de carte (défaut : DATAS/TUILES)
     ACCIDENTS_THEME=code        thème par défaut : bitume (Route de nuit), clair, signalisation, institutionnel
 """
 
@@ -176,6 +178,7 @@ LIMITES_DEBIT = {
     "/telechargements/selection/": (5, 60),
     "/telechargements/fichiers/": (20, 60),
     "/api/": (120, 60),
+    "/tuiles/": (900, 60),
     "/explorateur/api/": (240, 60),
 }
 
@@ -205,6 +208,14 @@ EXPORTS_DIR = Path(os.environ.get("ACCIDENTS_EXPORTS", BASE_DIR / "DATAS" / "EXP
 
 DEPARTEMENTS_GEOJSON = BASE_DIR / "DATAS" / "departements_france.geojson"
 CONTOURS_OUTRE_MER = BASE_DIR / "DATAS" / "contours_outre_mer.json"  # DATAS/preparer_contours_outre_mer.py
+
+# Fond de carte des accidents : tuiles relayées par le serveur et gardées sur disque (donnees/tuiles.py).
+# Le navigateur ne contacte que ce site : la CSP reste fermée aux ressources externes.
+TUILES_URL = os.environ.get("ACCIDENTS_TUILES_URL", "https://tile.openstreetmap.org/{z}/{x}/{y}.png")
+TUILES_DIR = Path(os.environ.get("ACCIDENTS_TUILES", BASE_DIR / "DATAS" / "TUILES"))
+TUILES_ZOOM_MAX = 18
+TUILES_DUREE = 30 * 86400    # secondes avant de redemander une tuile au serveur d'origine
+TUILES_ATTRIBUTION = "© les contributeurs d'OpenStreetMap"
 
 DATAGOUV_API = "https://www.data.gouv.fr/api/1"
 DATAGOUV_DATASET_ID = "53698f4ca3a729239d2036df"

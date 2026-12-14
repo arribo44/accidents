@@ -16,6 +16,7 @@
       {% for r in opts.regions %}<option value="{{ r.code }}" {% if r.code in f.regions %}selected{% endif %}>{{ r.nom }}</option>{% endfor %}
     </select>
   </label>
+  <p class="actions-cases"><button type="button" data-vider="region">Tout désélectionner</button></p>
   <p class="aide">Aucune sélection : toutes les régions. Ctrl+clic pour en choisir plusieurs.</p>
 
   <label class="champ">Départements
@@ -23,6 +24,7 @@
       {% for d in deps_dispo %}<option value="{{ d.dep }}" {% if d.dep in f.deps %}selected{% endif %}>{{ d.dep }} - {{ d.nom_dep }}</option>{% endfor %}
     </select>
   </label>
+  <p class="actions-cases"><button type="button" data-vider="dep">Tout désélectionner</button></p>
   <p class="aide">Aucune sélection : tous les départements{% if f.regions %} des régions choisies{% endif %}.</p>
 
   {% for c in criteres %}
@@ -31,6 +33,7 @@
     <fieldset>
       <legend class="visuellement-cache">{{ c.titre }}</legend>
       {% for m in c.modalites %}<label class="bloc"><input type="checkbox" name="{{ c.parametre }}" value="{{ m.code }}" data-auto {% if m.coche %}checked{% endif %}> {{ m.libelle }}</label>{% endfor %}
+      {% if c.actif %}<p class="actions-cases"><button type="button" data-cocher="{{ c.parametre }}" data-valeur="0">Tout décocher</button></p>{% endif %}
     </fieldset>
   </details>
   {% endfor %}
