@@ -7,6 +7,41 @@ Application **Django** qui interroge une base **DuckDB** (lecture seule) constru
 publiées par l'ONISR sur data.gouv.fr (2005-2025, fichiers BAAC). Architecture reprise de l'application
 `../DELINQUANCE`.
 
+## Aperçu
+
+**Tableau de bord** : chiffres clés, évolution annuelle, gravité, statistiques par année.
+
+![Tableau de bord](docs/captures/tableau-de-bord.png)
+
+**Où ?** : carte de la France métropolitaine par département, icônes des territoires d'outre-mer,
+classement des départements selon la mesure choisie.
+
+![Carte par département et classement](docs/captures/carte-departements.png)
+
+**Victimes** : mode de déplacement, gravité, catégorie d'usager, âge et sexe.
+
+![Victimes](docs/captures/victimes.png)
+
+**Carte et liste** : carte zoomable des accidents géolocalisés sur fond OpenStreetMap (ici Paris).
+
+![Carte des accidents](docs/captures/carte-accidents.png)
+
+**Fiche d'un accident** : circonstances, route, véhicules, usagers, localisation.
+
+![Fiche d'un accident](docs/captures/fiche-accident.png)
+
+**Téléchargements** : fichiers harmonisés (Parquet, CSV gzip), export de la sélection, fichiers officiels.
+
+![Téléchargements](docs/captures/telechargements.png)
+
+**Explorateur de la base** : toutes les tables et vues DuckDB, avec filtres et tris par colonne.
+
+![Explorateur de la base](docs/captures/explorateur.png)
+
+**Thèmes** : Route de nuit (par défaut), Clair, Panneau de chantier, Bleu institutionnel.
+
+![Thème clair](docs/captures/theme-clair.png)
+
 ## Démarrage rapide
 
 ```bash
